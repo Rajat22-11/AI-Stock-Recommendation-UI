@@ -1,0 +1,145 @@
+[nav]
+Paper P&L
+Home
+Review
+Runs
+[main]
+Paper P&L
+Breakout-with-volume paper book · Data through 23 Oct 2026
+Capital
+₹10,00,000
+Equity
+₹10,00,590
+Realised P&L
+-₹7,462
+Unrealised P&L
++₹8,051
+Return
++0.06%
+BOOK RISK
+as of 23 Oct 2026
+Equity
+₹10,00,590
+Cash
+₹9,22,076 · 92.15%
+Open risk
+₹13,688 · 1.37%
+Pending committed
+₹1,50,000
+Cash after pending
+₹7,72,076
+Positions
+1 / 10
+CURRENT IDEAS
+Latest idea per symbol over the last 31 days
+Entry 3
+Watch 47
+INDHOTEL
+23 Oct 2026
+ENTRY
+Entry zone
+781.75 – 820.84
+Stop
+719.21
+Trim
+977.19
+R:R
+1 : 3.13
+₹ risk
+₹8,000
+₹ at trim
+₹25,000
+Size
+10%
+Confidence
+3 / 5
+Book
+pending
+✓ 9
+~ 0
+✗ 0
+Why
+GRADE B
+SUNFLAG
+1 Oct 2026
+ENTRY_REDUCED
+HALF SIZE
+Entry zone
+433.50 – 455.18
+Stop
+398.82
+Trim
+541.88
+R:R
+1 : 3.13
+₹ risk
+₹4,000
+₹ at trim
+₹12,501
+Size
+5%
+Confidence
+1 / 5
+Book
+closed
+STOP_HIT
+✓ 5
+~ 2
+✗ 2
+Failed: Close location in weekly range; Fundamental why (grade)
+Why
+GRADE D
+CYIENT
+23 Oct 2026
+ENTRY_REDUCED
+HALF SIZE
+Entry zone
+1,233.00 – 1,294.65
+Stop
+1,134.36
+Trim
+1,541.25
+R:R
+1 : 3.13
+₹ risk
+₹4,000
+₹ at trim
+₹12,500
+Size
+5%
+Confidence
+2 / 5
+Book
+pending
+✓ 6
+~ 3
+✗ 0
+Why
+GRADE C
+Paper-trading ideas, not investment advice.
+EQUITY CURVE
+Capital ₹10,00,000
+Now ₹10,00,590
+₹10.00L
+₹10.05L
+4 Oct 2026
+23 Oct 2026
+OPEN POSITIONS
+1
+Symbol P&L % Stop To stop Filled Fill Last close
+SKYGOLD +11.43% 864.34 +21.12% 12 Oct 2026 939.50 1,046.85
+CLOSED TRADES
+6
+Symbol P&L Reason Entry Entry price Exit Exit price
+TIPSMUSIC -₹3,185.02 stop_hit 19 Oct 2026 754.00 22 Oct 2026 733.59
+ENGINERSIN -₹836.98 stop_hit 8 Oct 2026 282.00 21 Oct 2026 259.44
+SOMANYCERA -₹846.13 stop_hit 8 Oct 2026 623.60 19 Oct 2026 573.71
+BOSCH_HCIL -₹3,407.21 stop_hit 5 Oct 2026 1,999.00 15 Oct 2026 1,872.39
+LGEINDIA -₹744.29 stop_hit 12 Oct 2026 1,755.30 12 Oct 2026 1,737.45
+SUNFLAG -₹2,310.21 stop_hit 5 Oct 2026 442.00 5 Oct 2026 423.72
+PENDING ENTRIES
+2
+Symbol Stop Verdict Entry zone Window
+INDHOTEL 719.21 ENTRY 781.75 – 820.84 26 Oct 2026 – 29 Oct 2026
+CYIENT 1,134.36 ENTRY_REDUCED 1,233.00 – 1,294.65 26 Oct 2026 – 29 Oct 2026
+Figures are computed by the tracker database; this page only displays them. Paper trading, not investment advice.

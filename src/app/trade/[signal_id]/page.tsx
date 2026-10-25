@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { CandleChart, type Level, type Marker } from "@/components/CandleChart";
 import { DataList, type Column } from "@/components/DataList";
+import { SiteNav } from "@/components/SiteNav";
 import {
   CountChips,
   Empty,
@@ -56,32 +57,36 @@ export default async function TradePage({ params }: PageProps<"/trade/[signal_id
 
   const { plan } = trade;
 
+  // The trade page exists only for Breakout signals, so its nav is always the Breakout one.
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6 sm:py-8">
-      <Header trade={trade} />
-      <div className="grid gap-4 md:grid-cols-2">
-        <PlanCard trade={trade} />
-        <OutcomeCard trade={trade} />
-      </div>
-      <Section title="Weekly chart">
-        <CandleChart candles={toWeekly(trade.bars)} levels={levelsOf(trade)} markers={markersOf(trade)} />
-      </Section>
-      <ReasoningCard trade={trade} />
-      <Section title="Checklist" count={trade.checklist.length}>
-        {trade.checklist.length === 0 ? (
-          <Empty>No checklist recorded</Empty>
-        ) : (
-          <DataList rows={trade.checklist} columns={CHECKLIST_COLUMNS} rowKey={(r) => r.ord} />
-        )}
-      </Section>
-      <Section title="Events">
-        <Timeline events={trade.events} />
-      </Section>
-      <p className="text-xs text-muted">
-        Signal #{plan.signal_id}. Figures come from the tracker database; weekly candles are grouped from daily bars.
-        Paper trading, not investment advice.
-      </p>
-    </main>
+    <>
+      <SiteNav strategy="breakout" />
+      <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6 sm:py-8">
+        <Header trade={trade} />
+        <div className="grid gap-4 md:grid-cols-2">
+          <PlanCard trade={trade} />
+          <OutcomeCard trade={trade} />
+        </div>
+        <Section title="Weekly chart">
+          <CandleChart candles={toWeekly(trade.bars)} levels={levelsOf(trade)} markers={markersOf(trade)} />
+        </Section>
+        <ReasoningCard trade={trade} />
+        <Section title="Checklist" count={trade.checklist.length}>
+          {trade.checklist.length === 0 ? (
+            <Empty>No checklist recorded</Empty>
+          ) : (
+            <DataList rows={trade.checklist} columns={CHECKLIST_COLUMNS} rowKey={(r) => r.ord} />
+          )}
+        </Section>
+        <Section title="Events">
+          <Timeline events={trade.events} />
+        </Section>
+        <p className="text-xs text-muted">
+          Signal #{plan.signal_id}. Figures come from the tracker database; weekly candles are grouped from daily bars.
+          Paper trading, not investment advice.
+        </p>
+      </main>
+    </>
   );
 }
 

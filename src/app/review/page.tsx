@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import type { CSSProperties } from "react";
 import { DataList, type Column } from "@/components/DataList";
+import { SiteNav } from "@/components/SiteNav";
 import { Empty, InfoTip, Marker, Section, Signed, SymbolLink, TagChip } from "@/components/ui";
 import { day, pct, plainPct, rMult, signedInr } from "@/lib/format";
 import { getReview } from "@/lib/queries";
+import { FEATURES, parseStrategy, type Strategy } from "@/lib/strategy";
 import { AVOIDED_RET_PCT, bucket, isUnresolved, MISSED_UP_PCT, statusLabel, toneOf, type Reviewed } from "@/lib/review";
 import type { RuleEffect, SignalOutcome, TradeStat } from "@/lib/types";
 
@@ -16,102 +18,119 @@ const MEANINGFUL_CLOSED = 30;
 const MIN_CELL_TRADES = 3;
 const STATUSES = ["pass", "weak", "fail", "n/a"];
 
-const DIMENSIONS: { key: keyof TradeStat & string; dim: string; title: string }[] = [
-  { key: "why_grade", dim: "why_grade", title: "By why-grade" },
-  { key: "setup", dim: "setup", title: "By setup" },
-  { key: "skill_version", dim: "skill_version", title: "By skill version" },
-  { key: "verdict", dim: "verdict", title: "By verdict" },
-];
+type Dimension = { key: keyof TradeStat & string; dim: string; title: string };
 
-export default async function ReviewPage() {
+const DIMENSIONS: Record<Strategy, Dimension[]> = {
+  breakout: [
+    { key: "why_grade", dim: "why_grade", title: "By why-grade" },
+    { key: "setup", dim: "setup", title: "By setup" },
+    { key: "skill_version", dim: "skill_version", title: "By skill version" },
+    { key: "verdict", dim: "verdict", title: "By verdict" },
+  ],
+  orange: [
+    { key: "zone", dim: "zone", title: "By zone" },
+    { key: "rs_tag", dim: "rs_tag", title: "By RS tag" },
+    { key: "market_state", dim: "market_state", title: "By market state" },
+    { key: "verdict", dim: "verdict", title: "By verdict" },
+    { key: "skill_version", dim: "skill_version", title: "By skill version" },
+  ],
+};
+
+export default async function ReviewPage({ searchParams }: PageProps<"/review">) {
   await connection(); // render per request: reviews change with every run
-  const data = await getReview();
+  const strategy = parseStrategy((await searchParams).strategy);
+  const data = await getReview(strategy);
+  const showBuckets = FEATURES[strategy].reviewBuckets;
   const buckets = bucket(data);
   const overall = data.stats.find((s) => s.dimension === "overall");
   const closed = overall ? Number(overall.closed) : 0;
 
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6 sm:py-8">
-      <header className="mb-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Review</h1>
-        <p className="text-sm text-muted">How the agent&apos;s calls turned out, from its reviews and the ledger.</p>
-      </header>
+    <>
+      <SiteNav strategy={strategy} />
+      <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6 sm:py-8">
+        <header className="mb-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Review</h1>
+          <p className="text-sm text-muted">How the agent&apos;s calls turned out, from its reviews and the ledger.</p>
+        </header>
 
-      {closed < MEANINGFUL_CLOSED && (
-        <p role="status" className="rounded-xl border border-line bg-warn-bg px-4 py-3 text-sm text-warn-fg">
-          <span className="font-semibold">Fewer than {MEANINGFUL_CLOSED} closed trades — not statistically meaningful.</span>{" "}
-          {closed} closed {closed === 1 ? "trade" : "trades"} so far.
-        </p>
-      )}
-
-      <Section title="Went right" count={buckets.right.length}>
-        {buckets.right.length === 0 ? <Empty>Nothing has gone right yet</Empty> : <ReviewList items={buckets.right} />}
-      </Section>
-
-      <Section title="Went wrong" count={buckets.wrong.length}>
-        {buckets.wrong.length === 0 ? <Empty>Nothing has gone wrong yet</Empty> : <ReviewList items={buckets.wrong} />}
-      </Section>
-
-      <Section title="Missed / avoided" count={buckets.missed.length}>
-        <p className="-mt-1 mb-3 text-xs text-muted">
-          Tagged missed_runner / avoided_loser, plus never-taken signals that triggered and ran {MISSED_UP_PCT}%+ within 4
-          weeks (missed) or fell {Math.abs(AVOIDED_RET_PCT)}%+ over 4 weeks (avoided).
-        </p>
-        {buckets.missed.length === 0 ? (
-          <Empty>Not enough price history to judge missed or avoided calls yet</Empty>
-        ) : (
-          <ul className="divide-y divide-line">
-            {buckets.missed.map((m, k) =>
-              m.review ? (
-                <ReviewItem key={`r${k}`} r={m.review} kind={m.kind} />
-              ) : (
-                <OutcomeItem key={`o${k}`} o={m.outcome!} kind={m.kind} />
-              ),
-            )}
-          </ul>
-        )}
-      </Section>
-
-      {buckets.other.length > 0 && (
-        <details className="rounded-xl border border-line bg-surface">
-          <summary className="cursor-pointer px-4 py-3 text-sm font-semibold uppercase tracking-wide text-muted sm:px-5">
-            Other notes <span className="ml-1 rounded-full bg-chip px-2 py-0.5 text-xs normal-case">{buckets.other.length}</span>
-          </summary>
-          <div className="px-4 pb-4 sm:px-5">
-            <ReviewList items={buckets.other} />
-          </div>
-        </details>
-      )}
-
-      <Section title="Rule effectiveness">
-        <Heatmap rules={data.rules} />
-      </Section>
-
-      <Section title="Stats">
-        {overall && (
-          <p className="mb-4 text-sm tabular-nums">
-            <span className="font-medium">Overall:</span> {overall.closed} closed · {overall.open} open · {overall.not_filled}{" "}
-            not filled · win rate {plainPct(overall.win_rate_pct)} · avg R {rMult(overall.avg_r)} · realised{" "}
-            <Signed value={overall.realized_pnl}>{signedInr(overall.realized_pnl)}</Signed>
+        {closed < MEANINGFUL_CLOSED && (
+          <p role="status" className="rounded-xl border border-line bg-warn-bg px-4 py-3 text-sm text-warn-fg">
+            <span className="font-semibold">Fewer than {MEANINGFUL_CLOSED} closed trades — not statistically meaningful.</span>{" "}
+            {closed} closed {closed === 1 ? "trade" : "trades"} so far.
           </p>
         )}
-        <div className="space-y-6">
-          {DIMENSIONS.map((d) => {
-            const rows = data.stats.filter((s) => s.dimension === d.dim);
-            return (
-              <div key={d.dim}>
-                <h3 className="mb-2 text-sm font-medium">{d.title}</h3>
-                {rows.length === 0 ? (
-                  <Empty>No rows</Empty>
-                ) : (
-                  <DataList rows={rows} columns={statColumns(d.key)} rowKey={(r) => String(r[d.key] ?? "unspecified")} />
+
+        {showBuckets && (
+          <>
+          <Section title="Went right" count={buckets.right.length}>
+            {buckets.right.length === 0 ? <Empty>Nothing has gone right yet</Empty> : <ReviewList items={buckets.right} />}
+          </Section>
+
+          <Section title="Went wrong" count={buckets.wrong.length}>
+            {buckets.wrong.length === 0 ? <Empty>Nothing has gone wrong yet</Empty> : <ReviewList items={buckets.wrong} />}
+          </Section>
+
+          <Section title="Missed / avoided" count={buckets.missed.length}>
+            <p className="-mt-1 mb-3 text-xs text-muted">
+              Tagged missed_runner / avoided_loser, plus never-taken signals that triggered and ran {MISSED_UP_PCT}%+ within 4
+              weeks (missed) or fell {Math.abs(AVOIDED_RET_PCT)}%+ over 4 weeks (avoided).
+            </p>
+            {buckets.missed.length === 0 ? (
+              <Empty>Not enough price history to judge missed or avoided calls yet</Empty>
+            ) : (
+              <ul className="divide-y divide-line">
+                {buckets.missed.map((m, k) =>
+                  m.review ? (
+                    <ReviewItem key={`r${k}`} r={m.review} kind={m.kind} />
+                  ) : (
+                    <OutcomeItem key={`o${k}`} o={m.outcome!} kind={m.kind} />
+                  ),
                 )}
+              </ul>
+            )}
+          </Section>
+
+          {buckets.other.length > 0 && (
+            <details className="rounded-xl border border-line bg-surface">
+              <summary className="cursor-pointer px-4 py-3 text-sm font-semibold uppercase tracking-wide text-muted sm:px-5">
+                Other notes <span className="ml-1 rounded-full bg-chip px-2 py-0.5 text-xs normal-case">{buckets.other.length}</span>
+              </summary>
+              <div className="px-4 pb-4 sm:px-5">
+                <ReviewList items={buckets.other} />
               </div>
-            );
-          })}
-        </div>
-      </Section>
-    </main>
+            </details>
+          )}
+          </>
+        )}
+
+        <Section title="Rule effectiveness">
+          <Heatmap rules={data.rules} />
+        </Section>
+
+        <Section title="Stats">
+          {overall && (
+            <p className="mb-4 text-sm tabular-nums">
+              <span className="font-medium">Overall:</span> {overall.closed} closed · {overall.open} open · {overall.not_filled}{" "}
+              not filled · win rate {plainPct(overall.win_rate_pct)} · avg R {rMult(overall.avg_r)} · realised{" "}
+              <Signed value={overall.realized_pnl}>{signedInr(overall.realized_pnl)}</Signed>
+            </p>
+          )}
+          <div className="space-y-6">
+            {DIMENSIONS[strategy].map((d) => {
+              const rows = data.stats.filter((s) => s.dimension === d.dim);
+              if (rows.length === 0) return null;
+              return (
+                <div key={d.dim}>
+                  <h3 className="mb-2 text-sm font-medium">{d.title}</h3>
+                  <DataList rows={rows} columns={statColumns(d.key)} rowKey={(r) => String(r[d.key] ?? "unspecified")} />
+                </div>
+              );
+            })}
+          </div>
+        </Section>
+      </main>
+    </>
   );
 }
 

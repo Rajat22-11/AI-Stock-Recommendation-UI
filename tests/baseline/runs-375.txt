@@ -1,0 +1,534 @@
+[nav]
+Paper P&L
+Home
+Review
+Runs
+[main]
+Runs
+Every agent run, newest first, with what it decided and what it learned.
+Run 14 · weekly_scan
+Data as of 23 Oct 2026
+Started 23 Oct 2026, 4:37 pm IST · Skill 2026-10-02-8169f728 · claude-opus-5-5
+Fri 23 Oct weekly scan on the complete 4-session w/e 23 Oct bar. 1 ENTRY INDHOTEL (pivot 776.15, 4.50x, 6.9% over SMA13, why B, 10%), 1 ENTRY_REDUCED CYIENT (pivot 1224.4, 9.04x, 17.9% over SMA13, why C, 5%). SKYGOLD HOLD. 5 WAIT_ALERT (TECHM, IPCALAB, LAURUSLABS, COFORGE, CASTROLIND), 4 WAIT (SSWL, ORIENTHOT, HAL, NITINSPIN). 3 trade_reviews written. Drive state file replaced. Reviews-row wording fix timed out twice (minor).
+VERDICT MIX
+ENTRY
+1
+ENTRY_REDUCED
+1
+WAIT_ALERT
+5
+WAIT
+4
+HOLD
+1
+OBSERVATIONS — Holiday-short week (4 sessions; volumes per-session normalised). Nifty 500 -2.6% Mon-Thu, -4.8% over a month. Q1 7 hits (CAPINVIT InvIT drop…
+LESSONS — Six closed trades in the current book, all losers (avg -1.17R): still far below 30, so no rule conclusions. Split: 3 real failures where the…
+SIGNALS (12)
+INDHOTEL
+ENTRY
+CYIENT
+ENTRY_REDUCED
+CASTROLIND
+WAIT_ALERT
+COFORGE
+WAIT_ALERT
+IPCALAB
+WAIT_ALERT
+LAURUSLABS
+WAIT_ALERT
+TECHM
+WAIT_ALERT
+HAL
+WAIT
+NITINSPIN
+WAIT
+ORIENTHOT
+WAIT
+SSWL
+WAIT
+SKYGOLD
+HOLD
+Run 13 · midweek_checkin
+RUNNING
+Data as of 22 Oct 2026
+Started 22 Oct 2026, 11:03 pm IST · Skill 2026-10-02-8169f728 · claude-opus-5-5
+VERDICT MIX
+WAIT_ALERT
+5
+WAIT
+6
+HOLD
+1
+EXIT
+2
+OBSERVATIONS — Mid-week (3/4 sessions). Two paper stops hit: ENGINERSIN (8% cap stop) and TIPSMUSIC (pivot*0.99 floor in fill_rules, 2.7% under fill; the s…
+LESSONS
+Book is 6 closed trades, all losers, far below the 30-trade threshold; no rule conclusions. Note for the record: TIPSMUSIC stop came from fill_rules (pivot*0.99), which differs from the skill stop.
+SIGNALS (14)
+CASTROLIND
+WAIT_ALERT
+COFORGE
+WAIT_ALERT
+HAL
+WAIT_ALERT
+LAURUSLABS
+WAIT_ALERT
+NITINSPIN
+WAIT_ALERT
+BHEL
+WAIT
+GLAND
+WAIT
+KRISHANA
+WAIT
+MOTILALOFS
+WAIT
+NYKAA
+WAIT
+SHRIPISTON
+WAIT
+SKYGOLD
+HOLD
+Show all 14
+Run 12 · midweek_checkin
+RUNNING
+Data as of 19 Oct 2026
+Started 20 Oct 2026, 4:47 pm IST · Skill 2026-10-02-8169f728 · claude-opus-5-5
+VERDICT MIX
+WAIT_ALERT
+10
+WAIT
+10
+HOLD
+3
+EXIT
+1
+OBSERVATIONS — Mid-week check-in on 1 of 4 sessions (Tue 20 Oct Dussehra holiday). SOMANYCERA stopped at 573.71 (-8%). SKYGOLD trimmed 31 sh at 1075 then r…
+LESSONS
+Second stop-out in a week from the 8 Oct entries; no rule change proposed from a mid-week run.
+SIGNALS (24)
+BHEL
+WAIT_ALERT
+CASTROLIND
+WAIT_ALERT
+COFORGE
+WAIT_ALERT
+GLAND
+WAIT_ALERT
+HAL
+WAIT_ALERT
+LAURUSLABS
+WAIT_ALERT
+MOTILALOFS
+WAIT_ALERT
+NITINSPIN
+WAIT_ALERT
+NYKAA
+WAIT_ALERT
+SHRIPISTON
+WAIT_ALERT
+ABDL
+WAIT
+CEIGALL
+WAIT
+Show all 24
+Run 11 · weekly_scan
+Data as of 16 Oct 2026
+Started 16 Oct 2026, 4:41 pm IST · Skill 2026-10-02-8169f728 · claude-opus-5-5
+Fri 16 Oct weekly scan on the complete w/e 16 Oct bar. 1 ENTRY: TIPSMUSIC (741 pivot, 7.08x, why B, 10%). Holdings: SKYGOLD TRIM 30% (32.8% over 13w SMA), BOSCH_HCIL stopped 15 Oct (-1.08R, valid stop), ENGINERSIN and SOMANYCERA HOLD. 10 WAIT_ALERT, 10 WAIT. Drive state file replaced.
+VERDICT MIX
+ENTRY
+1
+WAIT_ALERT
+10
+WAIT
+10
+HOLD
+2
+EXIT
+1
+TRIM
+1
+OBSERVATIONS — Week w/e 16 Oct complete (5 sessions). Q1 = 4 hits (TIPSMUSIC, KRISHANA, ABDL, TEXINFRA); Q2 = 14 (3 InvITs dropped). Only TIPSMUSIC passed…
+LESSONS — 3 closed trades in the current book, all -1R or worse: still no statistical lesson (<30). Two of three were day-0 exits on the pivot x0.99 l…
+SIGNALS (25)
+TIPSMUSIC
+ENTRY
+BHEL
+WAIT_ALERT
+CASTROLIND
+WAIT_ALERT
+COFORGE
+WAIT_ALERT
+GLAND
+WAIT_ALERT
+HAL
+WAIT_ALERT
+LAURUSLABS
+WAIT_ALERT
+MOTILALOFS
+WAIT_ALERT
+NITINSPIN
+WAIT_ALERT
+NYKAA
+WAIT_ALERT
+SHRIPISTON
+WAIT_ALERT
+ABDL
+WAIT
+Show all 25
+Run 10 · midweek_checkin
+RUNNING
+Data as of 13 Oct 2026
+Started 13 Oct 2026, 4:40 pm IST · Skill 2026-10-02-8169f728 · claude-opus-5-5
+VERDICT MIX
+WAIT_ALERT
+6
+WAIT
+4
+HOLD
+4
+OBSERVATIONS — Mid-week check-in (partial week, 2 sessions). Ledger events since run 9: SKYGOLD filled 12 Oct at 939.5 (106 sh); LGEINDIA filled 12 Oct at…
+LESSONS
+Observation only (no rule change proposed; fewer than the minimum closed trades): the ledger stop max(pivot*0.99, fill*0.92) can sit much tighter than the skill's 8%-below-fill stop when the fill is near the pivot.
+SIGNALS (14)
+BHEL
+WAIT_ALERT
+KRISHANA
+WAIT_ALERT
+LALPATHLAB
+WAIT_ALERT
+LAURUSLABS
+WAIT_ALERT
+MCX
+WAIT_ALERT
+NYKAA
+WAIT_ALERT
+FINCABLES
+WAIT
+LGEINDIA
+WAIT
+NITINSPIN
+WAIT
+TATVA
+WAIT
+BOSCH_HCIL
+HOLD
+ENGINERSIN
+HOLD
+Show all 14
+Run 9 · weekly_scan
+Data as of 9 Oct 2026
+Started 12 Oct 2026, 10:15 am IST · Skill 2026-10-02-8169f728 · claude-opus-5-5
+Mon 12 Oct weekly scan on the w/e 9 Oct bar. 0 ENTRY, 0 holdings action. WAIT_ALERT: LALPATHLAB, NYKAA, BHEL, LAURUSLABS, MCX, KRISHANA. WAIT: NITINSPIN, FINCABLES, TATVA. HOLD: BOSCH_HCIL, ENGINERSIN, SOMANYCERA (+ pending SKYGOLD, LGEINDIA). No ledger events. Drive state file replaced.
+VERDICT MIX
+WAIT_ALERT
+6
+WAIT
+3
+HOLD
+5
+OBSERVATIONS — Mon 12 Oct run on the same completed bar (w/e 9 Oct) as Friday run 8; no ledger events since. Q1 = 1 hit (KRISHANA) but its completed week c…
+LESSONS — One closed trade in the current book (SUNFLAG, whipsaw on the pivot x0.99 ledger leg): no statistical lesson. Last week's observation holds:…
+SIGNALS (14)
+BHEL
+WAIT_ALERT
+KRISHANA
+WAIT_ALERT
+LALPATHLAB
+WAIT_ALERT
+LAURUSLABS
+WAIT_ALERT
+MCX
+WAIT_ALERT
+NYKAA
+WAIT_ALERT
+FINCABLES
+WAIT
+NITINSPIN
+WAIT
+TATVA
+WAIT
+BOSCH_HCIL
+HOLD
+ENGINERSIN
+HOLD
+LGEINDIA
+HOLD
+Show all 14
+Run 8 · weekly_scan
+RUNNING
+Data as of 9 Oct 2026
+Started 9 Oct 2026, 4:36 pm IST · Skill 2026-10-02-8169f728 · claude-opus-5-5
+VERDICT MIX
+ENTRY
+3
+ENTRY_REDUCED
+1
+WAIT_ALERT
+4
+HOLD
+2
+OBSERVATIONS — First Friday-after-close run: week w/e 9 Oct complete (5 sessions), so signals are non-provisional. Q1 returned 0 hits (rolling 7-day volume…
+LESSONS — 2 closed trades in the current book (both -1R): no statistical lesson. Both closed trades entered 19-26% above the 13w SMA, consistent with…
+SIGNALS (10)
+ENGINERSIN
+ENTRY
+SKYGOLD
+ENTRY
+SOMANYCERA
+ENTRY
+LGEINDIA
+ENTRY_REDUCED
+BHEL
+WAIT_ALERT
+LAURUSLABS
+WAIT_ALERT
+MCX
+WAIT_ALERT
+TATVA
+WAIT_ALERT
+BOSCH_HCIL
+HOLD
+SOMANYCERA
+HOLD
+Run 7 · weekly_scan
+Data as of 7 Oct 2026
+Started 7 Oct 2026, 11:13 pm IST · Skill 2026-10-02-8169f728 · claude-opus-5-5
+Wed 7 Oct mid-week scan, partial week. Provisional ENTRY: LGEINDIA, SKYGOLD, TATVA (half). 3 paper HOLDs, no ledger events.
+VERDICT MIX
+ENTRY
+2
+ENTRY_REDUCED
+1
+WAIT_ALERT
+16
+WAIT
+1
+HOLD
+3
+OBSERVATIONS — Weekly scan fired Wed 7 Oct, mid-week: last completed bar is still w/e 1 Oct (no new trigger), so all calls are provisional on a 3-session p…
+LESSONS — 1 closed trade in the current book: no statistical lesson. Process lesson: weekly_scan runs are firing mid-week (Mon 5 Oct, Wed 7 Oct), so n…
+SIGNALS (23)
+LGEINDIA
+ENTRY
+SKYGOLD
+ENTRY
+TATVA
+ENTRY_REDUCED
+ACE
+WAIT_ALERT
+AKUMS
+WAIT_ALERT
+AZAD
+WAIT_ALERT
+GNFC
+WAIT_ALERT
+GRAPHITE
+WAIT_ALERT
+ICIL
+WAIT_ALERT
+INDGN
+WAIT_ALERT
+IPCALAB
+WAIT_ALERT
+JASH
+WAIT_ALERT
+Show all 23
+Run 6 · midweek_checkin
+RUNNING
+Data as of 6 Oct 2026
+Started 6 Oct 2026, 4:39 pm IST · Skill 2026-10-02-8169f728 · claude-opus-5-5
+VERDICT MIX
+ENTRY
+1
+WAIT_ALERT
+8
+WAIT
+1
+HOLD
+3
+OBSERVATIONS — Mid-week check-in on PARTIAL week (2 sessions). No ledger events on 6 Oct; all 3 paper positions 5.6-9.0% above stops. LGEINDIA closed 0.21%…
+LESSONS
+Too early for lessons: 1 closed trade in the current book. 6 Oct bars are quote-based (tapetide_quote) and should be overwritten by official bars on the next upsert.
+SIGNALS (13)
+LGEINDIA
+ENTRY
+ACE
+WAIT_ALERT
+AKUMS
+WAIT_ALERT
+IPCALAB
+WAIT_ALERT
+JASH
+WAIT_ALERT
+LAURUSLABS
+WAIT_ALERT
+LENSKART
+WAIT_ALERT
+SKYGOLD
+WAIT_ALERT
+TATVA
+WAIT_ALERT
+BHEL
+WAIT
+BOSCH_HCIL
+HOLD
+ENGINERSIN
+HOLD
+Show all 13
+Run 5 · weekly_scan
+RUNNING
+Data as of 1 Oct 2026
+Started 5 Oct 2026, 10:49 pm IST · Skill 2026-10-02-8169f728 · claude-opus-5-5
+VERDICT MIX
+WAIT_ALERT
+10
+HOLD
+3
+NO_GO
+1
+OBSERVATIONS — No completed-week trigger: last completed bar is still w/e 1 Oct (4 sessions); Q1 = 2 hits (JASH, NHIT-InvIT), Q2 = 15 (4 InvITs dropped). P…
+LESSONS — fill_rules stop (max(pivot*0.99, fill*0.92)) keeps producing same-day whipsaws (JSWINFRA, ROLEXRINGS, ABDL, SUNFLAG); the skill stop survive…
+SIGNALS (14)
+ACE
+WAIT_ALERT
+AKUMS
+WAIT_ALERT
+BHEL
+WAIT_ALERT
+IPCALAB
+WAIT_ALERT
+JASH
+WAIT_ALERT
+LAURUSLABS
+WAIT_ALERT
+LENSKART
+WAIT_ALERT
+LGEINDIA
+WAIT_ALERT
+SKYGOLD
+WAIT_ALERT
+TATVA
+WAIT_ALERT
+BOSCH_HCIL
+HOLD
+ENGINERSIN
+HOLD
+Show all 14
+Run 4 · adhoc
+Data as of 1 Oct 2026
+Started 5 Oct 2026, 12:01 am IST · Skill 2026-10-02-8169f728 · claude-opus-5-5
+Book fresh start (4 Oct) at Rajat's request: keep ENGINERSIN, SOMANYCERA, BOSCH_HCIL, SUNFLAG; withdraw other pilot entries. Analysis rationale/review backfill.
+VERDICT MIX
+NO_GO
+7
+SIGNALS (7)
+ABDL
+NO_GO
+JSWINFRA
+NO_GO
+MUKANDLTD
+NO_GO
+ROLEXRINGS
+NO_GO
+SHANTIGOLD
+NO_GO
+SOMANYCERA
+NO_GO
+STEELCAS
+NO_GO
+Run 3 · weekly_scan
+Data as of 1 Oct 2026
+Started 2 Oct 2026, 4:36 pm IST · Skill 2026-10-02-8169f728 · claude-opus-5-5
+1 Oct (holiday-short 4-session week) scan: Q1 4 hits, Q2 11 hits. 2 ENTRY_REDUCED (BOSCH_HCIL, SUNFLAG, both newly triggered from 25 Sep alerts), 19 WAIT_ALERT, 1 WAIT, 3 NO_GO, 4 HOLD on paper positions. Paper: 4 open, 4 stopped, equity 9,77,976 (-2.2%).
+VERDICT MIX
+ENTRY_REDUCED
+2
+WAIT_ALERT
+19
+WAIT
+1
+HOLD
+4
+NO_GO
+3
+OBSERVATIONS — All 8 paper ENTRYs from 25 Sep filled at the 28 Sep open. 4 closed on stop_hit within 0-3 sessions (JSWINFRA same day; STEELCAS, ROLEXRINGS,…
+LESSONS
+fill_rules stop formula still encodes the pivot-1% stop that SKILL.md (1 Oct) replaced with fill*0.92; ledger and skill disagree. 3 of 4 stop-outs are pivot-stop whipsaws. Sample (4 closed) is far below the 30-trade threshold, so no rule proposal.
+SIGNALS (29)
+BOSCH_HCIL
+ENTRY_REDUCED
+SUNFLAG
+ENTRY_REDUCED
+ACE
+WAIT_ALERT
+ACMESOLAR
+WAIT_ALERT
+AEROPLANE
+WAIT_ALERT
+AETHER
+WAIT_ALERT
+AKUMS
+WAIT_ALERT
+APARINDS
+WAIT_ALERT
+CASTROLIND
+WAIT_ALERT
+ESAFSFB
+WAIT_ALERT
+IPCALAB
+WAIT_ALERT
+LAURUSLABS
+WAIT_ALERT
+Show all 29
+Run 2 · adhoc
+Data as of 29 Sep 2026
+Started 29 Sept 2026, 12:05 pm IST · Skill 2026-09-25-pre · claude-opus-5-5
+Ad hoc /breakout-with-volume-strategy SOMANYCERA check
+VERDICT MIX
+ENTRY
+1
+SIGNALS (1)
+SOMANYCERA
+ENTRY
+Run 1 · weekly_scan
+PARTIAL
+Data as of 25 Sep 2026
+Started 25 Sept 2026, 4:39 pm IST · Skill 2026-09-25-pre · claude-opus-5-5
+25 Sep scan, retro-seeded on 2 Oct: 8 ENTRY (1 reduced), 17 WAIT. 61 of ~163 hits verified; ~70 Scan B names unverified (Tapetide quota).
+VERDICT MIX
+ENTRY
+7
+ENTRY_REDUCED
+1
+WAIT_ALERT
+16
+WAIT
+1
+SIGNALS (25)
+ENGINERSIN
+ENTRY
+JSWINFRA
+ENTRY
+MUKANDLTD
+ENTRY
+ROLEXRINGS
+ENTRY
+SHANTIGOLD
+ENTRY
+SOMANYCERA
+ENTRY
+STEELCAS
+ENTRY
+ABDL
+ENTRY_REDUCED
+ACMESOLAR
+WAIT_ALERT
+APARINDS
+WAIT_ALERT
+ARTEMISMED
+WAIT_ALERT
+BOSCH_HCIL
+WAIT_ALERT
+Show all 25

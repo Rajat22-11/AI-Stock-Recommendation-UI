@@ -1,0 +1,122 @@
+[nav]
+Paper P&L
+Home
+Review
+Runs
+[main]
+Home / Signal
+INDHOTEL
+ENTRY
+GRADE B
+Signal 23 Oct 2026 · Setup A_base · Stage 1 · Skill 2026-10-02-8169f728 · Run 14
+PLAN
+Entry zone
+781.75 – 820.84
+Stop
+719.21
+RISK 8%
+Trim
+977.19
+REWARD 25%
+R:R
+1 : 3.13
+Size
+10%
+₹1,00,000
+Capital at risk
+0.8%
+₹ risk
+₹8,000
+₹ at trim
+₹25,000
+Book
+pending
+✓ 9
+~ 0
+✗ 0
+OUTCOME
+Auto: pending
+Status
+pending
+Fill
+—
+—
+Exit
+—
+—
+Realised P&L
+₹0.00
+R multiple
+—
+Days held
+—
+MFE
+—
+MAE
+—
+WEEKLY CHART
+700
+800
+900
+Trim 977.19
+Entry 781.75
+Pivot 776.15
+Stop 719.21
+Weekly candles (weeks ending Friday) built from daily bars. 2 Oct 2026 – 23 Oct 2026.
+Pivot
+776.15
+Entry
+781.75
+Stop
+719.21
+Trim
+977.19
+REASONING
+GRADE B
+Confidence 3 / 5
+Q1 FY27 (Jun-26) YoY sales +14.6%, NP +18.8% (Mar-26: +14%/+14.6%, mild acceleration); screen ROCE 17, qtr profit +23.6%, sales +21.7%; mgmt guides >15% H2 revenue growth, demand > supply; 47 signings H1; accretive Oriental Hotels merger. Q2 results not yet out.
+THESIS
+Setup A base breakout: weekly close 781.75 over 52w pivot 776.15 on 4.50x per-session volume (2-5x band), close loc 0.75, 6.85% above a rising 13w SMA 731.65 (best backtest band), ATR 2.76%, base -36.9% (894.9 -> 565) with higher lows 701.6-708.1. All four conditions met; why grade B -> full 10% size.
+CATALYST
+Hotel demand > supply; mgmt guides >15% H2 revenue growth; 47 signings in H1 FY27, 280-hotel pipeline; accretive all-stock Oriental Hotels merger; Q2 FY27 results due (Nov last year). Investor roadshow London/Frankfurt 27-28 Oct.
+RISKS
+Clearance only +0.72%; Aug-Sep 2025 shelf 785.8-795.65 sits just above (week high 794.65 stalled there) and ATH 894.9 is 14.5% overhead; 39w<52w SMA; modest RS (~13% weighted return); Nifty 500 -4.8% over a month; ledger pivot-leg stop (768.39) only ~2% under the fill -> whipsaw risk in the paper book.
+INVALIDATION
+Weekly close back under 776.15 = failing breakout (warning). Hard exit at fill x 0.92 (719.21 at a 781.75 fill).
+ALTERNATIVES CONSIDERED
+WAIT_ALERT at 795.65 (the Aug-25 high) rejected: the skill pivot is the 52-week high and all four conditions are met; the overhead shelf lowers conviction, not validity.
+DATA GAPS
+Driver of the 21.1M-share session on 22 Oct not found (no block/bulk deal, no filing in Tapetide news). Q2 FY27 numbers not yet published. 23 Oct volume from a post-close quote, not bhavcopy. RS is an approximation.
+CHECKLIST
+9
+Rule Status Measured Target
+Weekly close above pivot 
+✓
+pass 0.72% vs pivot 776.15 close > 52w-high pivot
+Breakout volume 
+✓
+pass 4.5x (needed 2.0x) >= 2x 20w median; 2-3x best, 5-10x weaker, >10x weakest
+13w SMA rising 
+✓
+pass rising rising
+Distance above 13w SMA 
+✓
+pass 6.85% <= 10% best; 10-30% weaker; > 30% extended
+Prior correction depth 
+✓
+pass 36.9% >= 35% best (Setup A); Setup B needs none
+Close location in weekly range 
+✓
+pass 0.75 >= 0.7 strong; < 0.5 weak close (judged on the breakout week)
+Fundamental why (grade) 
+✓
+pass B A/B full size; C half; D none or token
+Risk to stop 
+✓
+pass 8.0% <= 8% of fill
+Liquidity 
+✓
+pass liquid liquid (stop can execute)
+EVENTS
+No ledger events
+Signal #234. Figures come from the tracker database; weekly candles are grouped from daily bars. Paper trading, not investment advice.

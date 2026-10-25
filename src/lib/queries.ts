@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { FEATURES, SOURCES, type Strategy } from "./strategy";
 import { supabase } from "./supabase";
 import type {
   BookRisk,
@@ -10,8 +11,13 @@ import type {
   Idea,
   LedgerEvent,
   OpenPosition,
+  OrangeMarket,
+  OrangeOpenExtras,
+  OrangeSignal,
   PendingEntry,
   Plan,
+  PnlMonth,
+  PnlYear,
   PositionLite,
   PriceBar,
   Rationale,
@@ -21,9 +27,12 @@ import type {
   RunRow,
   RunSignal,
   SignalOutcome,
+  StrategySummary,
   Trade,
   TradeReviewRow,
   TradeStat,
+  WatchItem,
+  Watchlist,
 } from "./types";
 
 // Every figure comes from a DB view or table; this module only selects and orders.
@@ -46,24 +55,24 @@ const RATIONALE_COLUMNS = "thesis, catalyst, risks, invalidation, alternatives, 
 const REVIEW_COLUMNS =
   "signal_id, symbol, verdict, why_grade, status, fill_date, fill_price, stop_at_fill, trim_price, exit_date, exit_price, exit_reason, realized_pnl, r_multiple, days_held, skill_stop, mfe_pct, mae_pct, skill_stop_still_intact, post_exit_run_pct, auto_tag, review_tag, review_lesson, review_author";
 
-export async function getDashboard(): Promise<Dashboard> {
+/** Stands in for a read the selected strategy doesn't have, so Promise.all keeps its shape. */
+const NO_ROWS = Promise.resolve({ data: [] as unknown[], error: null });
+
+export async function getDashboard(strategy: Strategy): Promise<Dashboard> {
   const db = supabase();
-  const [equity, open, closed, pending, through, bookRisk, ideas] = await Promise.all([
+  const src = SOURCES[strategy];
+  const [equity, open, closed, pending, summary, bookRisk, ideas, monthly, yearly] = await Promise.all([
     db
-      .from("v_equity_daily")
+      .from(src.equity)
       .select("as_of, capital, equity, realized_cum, unrealized, return_pct")
       .order("as_of"),
     db
-      .from("v_open_positions")
-      .select(
-        "signal_id, symbol, verdict, retro_seeded, fill_date, fill_price, last_close, unrealized_pct, stop_current, dist_to_stop_pct",
-      )
+      .from(src.open)
+      .select(src.openColumns)
       .order("dist_to_stop_pct", { ascending: true, nullsFirst: false }),
     db
-      .from("v_positions")
-      .select(
-        "signal_id, symbol, verdict, retro_seeded, fill_date, fill_price, exit_date, exit_price, exit_reason, realized_pnl",
-      )
+      .from(src.positions)
+      .select(src.closedColumns)
       .eq("status", "closed")
       .order("exit_date", { ascending: false })
       .order("signal_id"),
@@ -73,34 +82,59 @@ export async function getDashboard(): Promise<Dashboard> {
         "signal_id, symbol, entry_low, entry_high, window_start, window_end, stop_initial, signals(verdict, retro_seeded)",
       )
       .eq("status", "pending")
+      .eq("strategy", strategy)
       .order("window_start")
       .order("signal_id"),
-    db.from("config").select("value").eq("key", "processed_through").maybeSingle(),
     db
-      .from("v_book_risk")
+      .from("v_strategy_summary")
+      .select("strategy, label, processed_through, book_started_on, last_run_at")
+      .eq("strategy", strategy)
+      .maybeSingle(),
+    db
+      .from(src.bookRisk)
       .select(
         "as_of, equity, cash, cash_pct, open_positions, max_open_positions, open_risk_rupees, open_risk_pct, pending_committed_rupees, cash_after_pending",
       )
       .maybeSingle(),
+    FEATURES[strategy].ideas
+      ? db
+          .from("v_suggestions")
+          .select(
+            `bucket, ${PLAN_COLUMNS}, why_text, alert_trigger, req_vol_abs, ${RATIONALE_COLUMNS}, book_cash, fundable_now`,
+          )
+          .order("priority_rank", { ascending: true, nullsFirst: false })
+          .order("rr_plan", { ascending: false, nullsFirst: false })
+      : NO_ROWS,
     db
-      .from("v_suggestions")
-      .select(
-        `bucket, ${PLAN_COLUMNS}, why_text, alert_trigger, req_vol_abs, ${RATIONALE_COLUMNS}, book_cash, fundable_now`,
-      )
-      .order("priority_rank", { ascending: true, nullsFirst: false })
-      .order("rr_plan", { ascending: false, nullsFirst: false }),
+      .from(src.pnlMonthly)
+      .select("month, pnl, return_pct, realized, trades_closed, winners")
+      .order("month", { ascending: false }),
+    db
+      .from(src.pnlYearly)
+      .select("year, equity_end, pnl, return_pct, trades_closed")
+      .order("year", { ascending: false }),
   ]);
-  check(equity, open, closed, pending, through, bookRisk, ideas);
+  check(equity, open, closed, pending, summary, bookRisk, ideas, monthly, yearly);
 
   return {
     equity: (equity.data ?? []) as EquityRow[],
-    open: (open.data ?? []) as OpenPosition[],
-    closed: (closed.data ?? []) as ClosedTrade[],
+    open: ((open.data ?? []) as unknown as Record<string, unknown>[]).map((r) => toOpenPosition(r, strategy)),
+    closed: ((closed.data ?? []) as unknown as ClosedTrade[]).map((t) => ({ ...t, retro_seeded: Boolean(t.retro_seeded) })),
     pending: (pending.data ?? []) as unknown as PendingEntry[],
-    processedThrough: typeof through.data?.value === "string" ? through.data.value : null,
+    summary: (summary.data ?? null) as StrategySummary | null,
     bookRisk: (bookRisk.data ?? null) as BookRisk | null,
     ideas: (ideas.data ?? []) as unknown as Idea[],
+    monthly: (monthly.data ?? []) as PnlMonth[],
+    yearly: (yearly.data ?? []) as PnlYear[],
   };
+}
+
+/** Orange has no retro seeding and carries its own target/EMA columns, kept apart from the shared shape. */
+function toOpenPosition(r: Record<string, unknown>, strategy: Strategy): OpenPosition {
+  const p = { ...r, retro_seeded: Boolean(r.retro_seeded) } as unknown as OpenPosition;
+  if (strategy !== "orange") return p;
+  const { target_price, dist_to_target_pct, below_ema8, below_ema21, partial_exit_done } = r as OrangeOpenExtras;
+  return { ...p, orange: { target_price, dist_to_target_pct, below_ema8, below_ema21, partial_exit_done } };
 }
 
 /** Bars older than this many days before the latest bar are not charted (52 weeks + slack). */
@@ -187,66 +221,129 @@ function daysBefore(date: string, n: number): string {
   return new Date(Date.UTC(y, m - 1, d) - n * 86_400_000).toISOString().slice(0, 10);
 }
 
-export async function getReview(): Promise<Review> {
+export async function getReview(strategy: Strategy): Promise<Review> {
   const db = supabase();
-  const [reviews, notes, positions, exclusions, outcomes, rules, stats] = await Promise.all([
-    db.from("v_trade_review").select(REVIEW_COLUMNS),
+  const src = SOURCES[strategy];
+  // The outcome lists (and so their reads) exist only for Breakout; notes and positions are raw
+  // tables shared by both books, so they are filtered to the strategy.
+  const buckets = FEATURES[strategy].reviewBuckets;
+  const stats = src.tradeStatOrder.reduce(
+    (q, col) => q.order(col, { nullsFirst: false }),
+    db.from(src.tradeStats).select(src.tradeStatColumns).order("grp"),
+  );
+  const [reviews, notes, positions, exclusions, outcomes, rules, statRows] = await Promise.all([
+    buckets ? db.from("v_trade_review").select(REVIEW_COLUMNS) : NO_ROWS,
+    buckets
+      ? db
+          .from("trade_reviews")
+          .select("signal_id, symbol, tag, lesson, author, created_at, signals(verdict, signal_date)")
+          .eq("strategy", strategy)
+          .order("created_at", { ascending: false })
+      : NO_ROWS,
+    buckets ? db.from("positions").select("signal_id, status").eq("strategy", strategy) : NO_ROWS,
+    buckets ? db.from("signal_exclusions").select("signal_id") : NO_ROWS,
+    buckets
+      ? db
+          .from("v_signal_outcomes")
+          .select(
+            "signal_id, symbol, signal_date, verdict, provisional, trigger_hit_date, ret_4w_pct, max_up_4w_pct, max_down_4w_pct",
+          )
+          .order("signal_date", { ascending: false })
+          .order("signal_id", { ascending: false })
+      : NO_ROWS,
     db
-      .from("trade_reviews")
-      .select("signal_id, symbol, tag, lesson, author, created_at, signals(verdict, signal_date)")
-      .order("created_at", { ascending: false }),
-    db.from("positions").select("signal_id, status"),
-    db.from("signal_exclusions").select("signal_id"),
-    db
-      .from("v_signal_outcomes")
-      .select(
-        "signal_id, symbol, signal_date, verdict, provisional, trigger_hit_date, ret_4w_pct, max_up_4w_pct, max_down_4w_pct",
-      )
-      .order("signal_date", { ascending: false })
-      .order("signal_id", { ascending: false }),
-    db
-      .from("v_rule_effectiveness")
+      .from(src.ruleEffectiveness)
       .select("ord, rule, status, trades, winners, avg_r, avg_return_pct")
       .order("ord"),
-    db
-      .from("v_trade_stats")
-      .select(
-        "dimension, verdict, why_grade, setup, skill_version, closed, open, not_filled, win_rate_pct, avg_return_pct, avg_r, avg_days_held, realized_pnl",
-      )
-      .order("grp")
-      .order("verdict", { nullsFirst: false })
-      .order("why_grade", { nullsFirst: false })
-      .order("setup", { nullsFirst: false })
-      .order("skill_version", { nullsFirst: false }),
+    stats,
   ]);
-  check(reviews, notes, positions, exclusions, outcomes, rules, stats);
+  check(reviews, notes, positions, exclusions, outcomes, rules, statRows);
 
   return {
-    reviews: (reviews.data ?? []) as TradeReviewRow[],
+    reviews: (reviews.data ?? []) as unknown as TradeReviewRow[],
     notes: (notes.data ?? []) as unknown as Review["notes"],
-    positioned: new Map((positions.data ?? []).map((r) => [Number(r.signal_id), String(r.status)])),
-    excluded: new Set((exclusions.data ?? []).map((r) => Number(r.signal_id))),
-    outcomes: (outcomes.data ?? []) as SignalOutcome[],
+    positioned: new Map(
+      ((positions.data ?? []) as { signal_id: number; status: string }[]).map((r) => [Number(r.signal_id), String(r.status)]),
+    ),
+    excluded: new Set(((exclusions.data ?? []) as { signal_id: number }[]).map((r) => Number(r.signal_id))),
+    outcomes: (outcomes.data ?? []) as unknown as SignalOutcome[],
     rules: (rules.data ?? []) as RuleEffect[],
-    stats: (stats.data ?? []) as TradeStat[],
+    stats: (statRows.data ?? []) as unknown as TradeStat[],
   };
 }
 
-export async function getRuns(): Promise<{ runs: RunRow[]; signals: RunSignal[] }> {
+export async function getRuns(strategy: Strategy): Promise<{ runs: RunRow[]; signals: RunSignal[] }> {
   const db = supabase();
+  const src = SOURCES[strategy];
   const [runs, signals] = await Promise.all([
     db
-      .from("v_run_log")
+      .from(src.runLog)
       .select(
         "run_id, run_type, data_as_of, started_at, skill_version, model, status, summary, verdicts, observations, lessons, proposed_change, proposal_status",
       )
       .order("started_at", { ascending: false, nullsFirst: false })
       .order("run_id", { ascending: false }),
-    db.from("v_signal_plan").select("signal_id, run_id, symbol, verdict").order("symbol"),
+    db.from(src.runSignals).select("signal_id, run_id, symbol, verdict").order("symbol"),
   ]);
   check(runs, signals);
   return {
     runs: (runs.data ?? []) as RunRow[],
     signals: (signals.data ?? []) as RunSignal[],
+  };
+}
+
+/** The current Orange market gate: the v_orange_market row flagged is_latest, or null before the first read. */
+export async function getOrangeMarket(): Promise<OrangeMarket | null> {
+  const market = await supabase()
+    .from("v_orange_market")
+    .select(
+      "as_of, market_state, state_source, marketsmith_label, state_since, nifty_close, nifty_sma50, nifty_sma150, nifty_sma200, nifty_stack_ok, filter_count, universe_count, size_guidance_pct, notes",
+    )
+    .eq("is_latest", true)
+    .maybeSingle();
+  check(market);
+  return (market.data ?? null) as OrangeMarket | null;
+}
+
+const ORANGE_PLAN_COLUMNS =
+  "signal_id, symbol, signal_date, verdict, priority_rank, pivot, band_low, band_high, stop, stop_pct, target_pct, reward_risk, size_pct, window_start, window_end, market_state, zone, base_points, base_candles, base_depth_pct, base_grade, rs_tag, perf_3m, perf_6m, perf_12m, group_rank, is_leader, demand_grade, comparative_passes, comparative_needed, fundamentals_score, risk_sources, risk_source_count, proxies, why_text, notes";
+
+/** The Orange watchlist, plus one signal and its checklist when the drawer asks for it. */
+export async function getWatchlist(signalId: number | null): Promise<Watchlist> {
+  const db = supabase();
+  const [items, signal, checklist] = await Promise.all([
+    db
+      .from("v_orange_watchlist")
+      .select(
+        `${ORANGE_PLAN_COLUMNS}, target, position_value, rupee_risk, portfolio_risk_pct, last_close, last_dist_to_pivot_pct, last_close_in_band`,
+      )
+      .order("priority_rank", { ascending: true, nullsFirst: false })
+      .order("symbol"),
+    signalId === null
+      ? Promise.resolve({ data: null, error: null })
+      : db
+          .from("v_orange_signals")
+          .select(`${ORANGE_PLAN_COLUMNS}, run_id, target_price, superseded, excluded`)
+          .eq("signal_id", signalId)
+          .maybeSingle(),
+    signalId === null
+      ? NO_ROWS
+      : db
+          .from("v_orange_signal_checklist")
+          .select("ord, rule, measured, target, status")
+          .eq("signal_id", signalId)
+          .order("ord"),
+  ]);
+  check(items, signal, checklist);
+  return {
+    items: (items.data ?? []) as unknown as WatchItem[],
+    signal:
+      signalId === null
+        ? null
+        : {
+            id: signalId,
+            row: (signal.data ?? null) as unknown as OrangeSignal | null,
+            checklist: (checklist.data ?? []) as ChecklistRow[],
+          },
   };
 }

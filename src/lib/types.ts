@@ -22,6 +22,16 @@ export type OpenPosition = {
   unrealized_pct: Num | null;
   stop_current: Num;
   dist_to_stop_pct: Num | null;
+  /** Orange-only columns of v_orange_open_positions; absent for Breakout. */
+  orange?: OrangeOpenExtras;
+};
+
+export type OrangeOpenExtras = {
+  target_price: Num | null;
+  dist_to_target_pct: Num | null;
+  below_ema8: boolean | null;
+  below_ema21: boolean | null;
+  partial_exit_done: boolean | null;
 };
 
 export type ClosedTrade = {
@@ -235,9 +245,14 @@ export type RuleEffect = {
 export type TradeStat = {
   dimension: string;
   verdict: string | null;
-  why_grade: string | null;
-  setup: string | null;
   skill_version: string | null;
+  /** Breakout dimensions. */
+  why_grade?: string | null;
+  setup?: string | null;
+  /** Orange dimensions. */
+  zone?: string | null;
+  rs_tag?: string | null;
+  market_state?: string | null;
   closed: number;
   open: number;
   not_filled: number;
@@ -281,7 +296,119 @@ export type Dashboard = {
   open: OpenPosition[];
   closed: ClosedTrade[];
   pending: PendingEntry[];
-  processedThrough: string | null;
+  summary: StrategySummary | null;
   bookRisk: BookRisk | null;
   ideas: Idea[];
+  monthly: PnlMonth[];
+  yearly: PnlYear[];
+};
+
+/** The selected strategy's row of v_strategy_summary (one row per strategy). */
+export type StrategySummary = {
+  strategy: string;
+  label: string;
+  processed_through: string | null;
+  book_started_on: string | null;
+  last_run_at: string | null;
+};
+
+export type PnlMonth = {
+  month: string;
+  pnl: Num;
+  return_pct: Num | null;
+  realized: Num;
+  trades_closed: number;
+  winners: number;
+};
+
+export type PnlYear = {
+  year: number;
+  equity_end: Num;
+  pnl: Num;
+  return_pct: Num | null;
+  trades_closed: number;
+};
+
+/** The latest v_orange_market row: the Orange market gate. */
+export type OrangeMarket = {
+  as_of: string;
+  market_state: string;
+  state_source: string;
+  /** MarketSmith's raw label when the gate rule moved the state away from it; null when not read. */
+  marketsmith_label: string | null;
+  state_since: string | null;
+  nifty_close: Num | null;
+  nifty_sma50: Num | null;
+  nifty_sma150: Num | null;
+  nifty_sma200: Num | null;
+  nifty_stack_ok: boolean | null;
+  filter_count: number | null;
+  universe_count: number | null;
+  size_guidance_pct: Num | null;
+  notes: string | null;
+};
+
+/** Plan and qualifier columns shared by v_orange_watchlist and v_orange_signals. */
+type OrangePlan = {
+  signal_id: number;
+  symbol: string;
+  signal_date: string;
+  verdict: string;
+  priority_rank: number | null;
+  pivot: Num | null;
+  band_low: Num | null;
+  band_high: Num | null;
+  stop: Num | null;
+  stop_pct: Num | null;
+  target_pct: Num | null;
+  reward_risk: Num | null;
+  size_pct: Num | null;
+  window_start: string | null;
+  window_end: string | null;
+  market_state: string | null;
+  zone: string | null;
+  base_points: number | null;
+  base_candles: number | null;
+  base_depth_pct: Num | null;
+  base_grade: string | null;
+  rs_tag: string | null;
+  perf_3m: Num | null;
+  perf_6m: Num | null;
+  perf_12m: Num | null;
+  group_rank: number | null;
+  is_leader: boolean | null;
+  demand_grade: string | null;
+  comparative_passes: number | null;
+  comparative_needed: number | null;
+  fundamentals_score: number | null;
+  risk_sources: string[] | null;
+  risk_source_count: number | null;
+  proxies: string[] | null;
+  why_text: string | null;
+  notes: string | null;
+};
+
+/** A row of v_orange_watchlist. */
+export type WatchItem = OrangePlan & {
+  target: Num | null;
+  position_value: Num | null;
+  rupee_risk: Num | null;
+  portfolio_risk_pct: Num | null;
+  last_close: Num | null;
+  last_dist_to_pivot_pct: Num | null;
+  last_close_in_band: boolean | null;
+};
+
+/** A row of v_orange_signals: any Orange signal, on the watchlist or not. */
+export type OrangeSignal = OrangePlan & {
+  run_id: number | null;
+  target_price: Num | null;
+  superseded: boolean;
+  excluded: boolean;
+};
+
+export type Watchlist = {
+  items: WatchItem[];
+  /** The signal named by ?signal=, with its checklist; null when none was asked for. */
+  signal: { id: number; row: OrangeSignal | null; checklist: ChecklistRow[] } | null;
 };

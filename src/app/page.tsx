@@ -4,10 +4,14 @@ import { BookRisk } from "@/components/BookRisk";
 import { DataList, type Column } from "@/components/DataList";
 import { EquityCurve } from "@/components/EquityCurve";
 import { Ideas } from "@/components/Ideas";
+import { MarketGate } from "@/components/MarketGate";
+import { Returns } from "@/components/Returns";
+import { SiteNav } from "@/components/SiteNav";
 import { Empty, RetroBadge, Section, Signed, SymbolLink } from "@/components/ui";
 import { asNumber, day, inr, pct, price, signedInr } from "@/lib/format";
-import { getDashboard } from "@/lib/queries";
-import type { ClosedTrade, OpenPosition, PendingEntry } from "@/lib/types";
+import { getDashboard, getOrangeMarket } from "@/lib/queries";
+import { FEATURES, parseStrategy, STRATEGIES, type Strategy } from "@/lib/strategy";
+import type { ClosedTrade, OpenPosition, PendingEntry, StrategySummary } from "@/lib/types";
 
 // A position whose DB-reported distance to stop is at or below this is highlighted.
 const NEAR_STOP_PCT = 3;
@@ -17,150 +21,204 @@ function isNearStop(p: OpenPosition): boolean {
   return dist !== null && dist <= NEAR_STOP_PCT;
 }
 
-const OPEN_COLUMNS: Column<OpenPosition>[] = [
-  { label: "Symbol", cell: (p) => <Sym id={p.signal_id} symbol={p.symbol} retro={p.retro_seeded} /> },
-  {
-    label: "P&L %",
-    primary: true,
-    cell: (p) => <Signed value={p.unrealized_pct}>{pct(p.unrealized_pct)}</Signed>,
-  },
-  { label: "Stop", primary: true, cell: (p) => price(p.stop_current) },
-  {
-    label: "To stop",
-    cell: (p) =>
-      isNearStop(p) ? (
-        <span className="font-semibold text-warn-fg">{pct(p.dist_to_stop_pct)} · near stop</span>
-      ) : (
-        pct(p.dist_to_stop_pct)
+function openColumns(strategy: Strategy): Column<OpenPosition>[] {
+  const shared: Column<OpenPosition>[] = [
+    { label: "Symbol", cell: (p) => <Sym id={p.signal_id} symbol={p.symbol} retro={p.retro_seeded} strategy={strategy} /> },
+    {
+      label: "P&L %",
+      primary: true,
+      cell: (p) => <Signed value={p.unrealized_pct}>{pct(p.unrealized_pct)}</Signed>,
+    },
+    { label: "Stop", primary: true, cell: (p) => price(p.stop_current) },
+    {
+      label: "To stop",
+      cell: (p) =>
+        isNearStop(p) ? (
+          <span className="font-semibold text-warn-fg">{pct(p.dist_to_stop_pct)} · near stop</span>
+        ) : (
+          pct(p.dist_to_stop_pct)
+        ),
+    },
+    { label: "Filled", cell: (p) => day(p.fill_date) },
+    { label: "Fill", cell: (p) => price(p.fill_price) },
+    { label: "Last close", cell: (p) => price(p.last_close) },
+  ];
+  if (strategy !== "orange") return shared;
+  return [
+    ...shared,
+    { label: "Target", cell: (p) => price(p.orange?.target_price) },
+    { label: "To target", cell: (p) => pct(p.orange?.dist_to_target_pct) },
+    { label: "Trend", cell: (p) => <TrendFlags p={p} /> },
+  ];
+}
+
+function closedColumns(strategy: Strategy): Column<ClosedTrade>[] {
+  return [
+    { label: "Symbol", cell: (t) => <Sym id={t.signal_id} symbol={t.symbol} retro={t.retro_seeded} strategy={strategy} /> },
+    {
+      label: "P&L",
+      primary: true,
+      cell: (t) => <Signed value={t.realized_pnl}>{signedInr(t.realized_pnl, 2)}</Signed>,
+    },
+    { label: "Reason", primary: true, cell: (t) => t.exit_reason ?? "—" },
+    { label: "Entry", cell: (t) => day(t.fill_date) },
+    { label: "Entry price", cell: (t) => price(t.fill_price) },
+    { label: "Exit", cell: (t) => day(t.exit_date) },
+    { label: "Exit price", cell: (t) => price(t.exit_price) },
+  ];
+}
+
+function pendingColumns(strategy: Strategy): Column<PendingEntry>[] {
+  return [
+    {
+      label: "Symbol",
+      cell: (e) => <Sym id={e.signal_id} symbol={e.symbol} retro={Boolean(e.signals?.retro_seeded)} strategy={strategy} />,
+    },
+    { label: "Stop", primary: true, cell: (e) => price(e.stop_initial) },
+    { label: "Verdict", cell: (e) => e.signals?.verdict ?? "—" },
+    {
+      label: "Entry zone",
+      cell: (e) => (
+        <>
+          {price(e.entry_low)} – {price(e.entry_high)}
+        </>
       ),
-  },
-  { label: "Filled", cell: (p) => day(p.fill_date) },
-  { label: "Fill", cell: (p) => price(p.fill_price) },
-  { label: "Last close", cell: (p) => price(p.last_close) },
-];
-
-const CLOSED_COLUMNS: Column<ClosedTrade>[] = [
-  { label: "Symbol", cell: (t) => <Sym id={t.signal_id} symbol={t.symbol} retro={t.retro_seeded} /> },
-  {
-    label: "P&L",
-    primary: true,
-    cell: (t) => <Signed value={t.realized_pnl}>{signedInr(t.realized_pnl, 2)}</Signed>,
-  },
-  { label: "Reason", primary: true, cell: (t) => t.exit_reason ?? "—" },
-  { label: "Entry", cell: (t) => day(t.fill_date) },
-  { label: "Entry price", cell: (t) => price(t.fill_price) },
-  { label: "Exit", cell: (t) => day(t.exit_date) },
-  { label: "Exit price", cell: (t) => price(t.exit_price) },
-];
-
-const PENDING_COLUMNS: Column<PendingEntry>[] = [
-  { label: "Symbol", cell: (e) => <Sym id={e.signal_id} symbol={e.symbol} retro={Boolean(e.signals?.retro_seeded)} /> },
-  { label: "Stop", primary: true, cell: (e) => price(e.stop_initial) },
-  { label: "Verdict", cell: (e) => e.signals?.verdict ?? "—" },
-  {
-    label: "Entry zone",
-    cell: (e) => (
-      <>
-        {price(e.entry_low)} – {price(e.entry_high)}
-      </>
-    ),
-  },
-  {
-    label: "Window",
-    cell: (e) => (
-      <>
-        {day(e.window_start)} – {day(e.window_end)}
-      </>
-    ),
-  },
-];
+    },
+    {
+      label: "Window",
+      cell: (e) => (
+        <>
+          {day(e.window_start)} – {day(e.window_end)}
+        </>
+      ),
+    },
+  ];
+}
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   await connection(); // render per request: data changes whenever a run processes the ledger
-  const [{ equity, open, closed, pending, processedThrough, bookRisk, ideas }, query] = await Promise.all([
-    getDashboard(),
-    searchParams,
+  const query = await searchParams;
+  const strategy = parseStrategy(query.strategy);
+  const features = FEATURES[strategy];
+  const [{ equity, open, closed, pending, summary, bookRisk, ideas, monthly, yearly }, market] = await Promise.all([
+    getDashboard(strategy),
+    features.marketGate ? getOrangeMarket() : null,
   ]);
   const latest = equity.at(-1);
   const tab = query.ideas === "watch" ? "watch" : "entry";
 
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6 sm:py-8">
-      <header className="mb-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Paper P&amp;L</h1>
-        <p className="text-sm text-muted">
-          Breakout-with-volume paper book · Data through {day(processedThrough)}
-        </p>
-      </header>
+    <>
+      <SiteNav strategy={strategy} />
+      <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6 sm:py-8">
+        <header className="mb-2">
+          <h1 className="text-2xl font-semibold tracking-tight">Paper P&amp;L</h1>
+          <p className="text-sm text-muted">{subtitle(strategy, summary)}</p>
+        </header>
 
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-5" aria-label="Summary">
-        <Tile label="Capital" value={inr(latest?.capital)} />
-        <Tile label="Equity" value={inr(latest?.equity)} />
-        <Tile
-          label="Realised P&L"
-          value={<Signed value={latest?.realized_cum ?? null}>{signedInr(latest?.realized_cum)}</Signed>}
-        />
-        <Tile
-          label="Unrealised P&L"
-          value={<Signed value={latest?.unrealized ?? null}>{signedInr(latest?.unrealized)}</Signed>}
-        />
-        <Tile
-          label="Return"
-          wide
-          value={<Signed value={latest?.return_pct ?? null}>{pct(latest?.return_pct)}</Signed>}
-        />
-      </section>
+        {features.marketGate && <MarketGate row={market} />}
 
-      <BookRisk row={bookRisk} />
-
-      <Ideas ideas={ideas} tab={tab} />
-
-      <Section title="Equity curve">
-        <EquityCurve rows={equity} />
-      </Section>
-
-      <Section title="Open positions" count={open.length}>
-        {open.length === 0 ? (
-          <Empty>No open positions</Empty>
-        ) : (
-          <DataList
-            rows={open}
-            columns={OPEN_COLUMNS}
-            rowKey={(p) => p.signal_id}
-            highlight={isNearStop}
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-5" aria-label="Summary">
+          <Tile label="Capital" value={inr(latest?.capital)} />
+          <Tile label="Equity" value={inr(latest?.equity)} />
+          <Tile
+            label="Realised P&L"
+            value={<Signed value={latest?.realized_cum ?? null}>{signedInr(latest?.realized_cum)}</Signed>}
           />
-        )}
-      </Section>
+          <Tile
+            label="Unrealised P&L"
+            value={<Signed value={latest?.unrealized ?? null}>{signedInr(latest?.unrealized)}</Signed>}
+          />
+          <Tile
+            label="Return"
+            wide
+            value={<Signed value={latest?.return_pct ?? null}>{pct(latest?.return_pct)}</Signed>}
+          />
+        </section>
 
-      <Section title="Closed trades" count={closed.length}>
-        {closed.length === 0 ? (
-          <Empty>No closed trades yet</Empty>
-        ) : (
-          <DataList rows={closed} columns={CLOSED_COLUMNS} rowKey={(t) => t.signal_id} />
-        )}
-      </Section>
+        <BookRisk row={bookRisk} />
 
-      <Section title="Pending entries" count={pending.length}>
-        {pending.length === 0 ? (
-          <Empty>No pending entries</Empty>
-        ) : (
-          <DataList rows={pending} columns={PENDING_COLUMNS} rowKey={(e) => e.signal_id} />
-        )}
-      </Section>
+        {features.ideas && <Ideas ideas={ideas} tab={tab} />}
 
-      <footer className="pt-2 text-xs text-muted">
-        Figures are computed by the tracker database; this page only displays them. Paper trading, not
-        investment advice.
-      </footer>
-    </main>
+        <Section title="Equity curve">
+          <EquityCurve rows={equity} />
+        </Section>
+
+        <Returns monthly={monthly} yearly={yearly} />
+
+        <Section title="Open positions" count={open.length}>
+          {open.length === 0 ? (
+            <Empty>No open positions</Empty>
+          ) : (
+            <DataList
+              rows={open}
+              columns={openColumns(strategy)}
+              rowKey={(p) => p.signal_id}
+              highlight={isNearStop}
+            />
+          )}
+        </Section>
+
+        <Section title="Closed trades" count={closed.length}>
+          {closed.length === 0 ? (
+            <Empty>No closed trades yet</Empty>
+          ) : (
+            <DataList rows={closed} columns={closedColumns(strategy)} rowKey={(t) => t.signal_id} />
+          )}
+        </Section>
+
+        <Section title="Pending entries" count={pending.length}>
+          {pending.length === 0 ? (
+            <Empty>No pending entries</Empty>
+          ) : (
+            <DataList rows={pending} columns={pendingColumns(strategy)} rowKey={(e) => e.signal_id} />
+          )}
+        </Section>
+
+        <footer className="pt-2 text-xs text-muted">
+          Figures are computed by the tracker database; this page only displays them. Paper trading, not
+          investment advice.
+        </footer>
+      </main>
+    </>
   );
 }
 
-function Sym({ id, symbol, retro }: { id: number; symbol: string; retro: boolean }) {
+/** "<book> · Data through <date>", plus the not-yet-open and no-runs states. Dates compare as stored strings. */
+function subtitle(strategy: Strategy, s: StrategySummary | null): string {
+  const parts = [STRATEGIES[strategy].subtitle, `Data through ${day(s?.processed_through)}`];
+  if (s?.book_started_on && s.processed_through && s.book_started_on > s.processed_through) {
+    parts.push(`Book opens ${day(s.book_started_on)}`);
+  }
+  if (s && !s.last_run_at) parts.push("No runs yet");
+  return parts.join(" · ");
+}
+
+/** Orange's close-based exit signals: below the 8 EMA trims, below the 21 EMA exits. */
+function TrendFlags({ p }: { p: OpenPosition }) {
+  const o = p.orange;
+  if (!o) return "—";
+  const flags = [
+    o.below_ema8 && <Flag key="8" tone="bg-warn-bg text-warn-fg">below 8 EMA</Flag>,
+    o.below_ema21 && <Flag key="21" tone="bg-chip text-loss">below 21 EMA</Flag>,
+    o.partial_exit_done && <Flag key="p" tone="bg-chip text-muted">partial exit</Flag>,
+  ].filter(Boolean);
+  return flags.length > 0 ? (
+    <span className="inline-flex flex-wrap gap-1">{flags}</span>
+  ) : (
+    <span className="text-muted">above 8 &amp; 21 EMA</span>
+  );
+}
+
+function Flag({ tone, children }: { tone: string; children: ReactNode }) {
+  return <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide ${tone}`}>{children}</span>;
+}
+
+function Sym({ id, symbol, retro, strategy }: { id: number; symbol: string; retro: boolean; strategy: Strategy }) {
   return (
     <>
-      <SymbolLink id={id} symbol={symbol} />
-      {retro && <RetroBadge />}
+        <SymbolLink id={id} symbol={symbol} strategy={strategy} />
+        {retro && <RetroBadge />}
     </>
   );
 }

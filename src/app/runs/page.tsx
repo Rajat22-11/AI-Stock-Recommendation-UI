@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
+import { MarketGate } from "@/components/MarketGate";
+import { SiteNav } from "@/components/SiteNav";
 import { Empty, Marker, VerdictDot, verdictBg, verdictRank } from "@/components/ui";
 import { day, istTime } from "@/lib/format";
-import { getRuns } from "@/lib/queries";
+import { getOrangeMarket, getRuns } from "@/lib/queries";
+import { FEATURES, parseStrategy, signalHref, type Strategy } from "@/lib/strategy";
 import type { RunRow, RunSignal } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Runs · Paper P&L" };
@@ -14,11 +17,16 @@ const VISIBLE_SIGNALS = 12;
 /** Notes longer than this collapse behind an expander. */
 const LONG_TEXT = 280;
 
-const byVerdict = (a: string, b: string) => verdictRank(a) - verdictRank(b) || a.localeCompare(b);
+const byVerdict = (strategy: Strategy) => (a: string, b: string) =>
+  verdictRank(a, strategy) - verdictRank(b, strategy) || a.localeCompare(b);
 
-export default async function RunsPage() {
+export default async function RunsPage({ searchParams }: PageProps<"/runs">) {
   await connection(); // render per request: a new run can land at any time
-  const { runs, signals } = await getRuns();
+  const strategy = parseStrategy((await searchParams).strategy);
+  const [{ runs, signals }, market] = await Promise.all([
+    getRuns(strategy),
+    FEATURES[strategy].marketGate ? getOrangeMarket() : null,
+  ]);
 
   const byRun = new Map<number, RunSignal[]>();
   for (const s of signals) {
@@ -28,26 +36,31 @@ export default async function RunsPage() {
   }
 
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6 sm:py-8">
-      <header className="mb-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Runs</h1>
-        <p className="text-sm text-muted">Every agent run, newest first, with what it decided and what it learned.</p>
-      </header>
-      {runs.length === 0 ? (
-        <Empty>No runs recorded yet</Empty>
-      ) : (
-        runs.map((run) => <RunCard key={run.run_id} run={run} signals={byRun.get(run.run_id) ?? []} />)
-      )}
-    </main>
+    <>
+      <SiteNav strategy={strategy} />
+      <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6 sm:py-8">
+        <header className="mb-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Runs</h1>
+          <p className="text-sm text-muted">Every agent run, newest first, with what it decided and what it learned.</p>
+        </header>
+        {FEATURES[strategy].marketGate && <MarketGate row={market} />}
+        {runs.length === 0 ? (
+          <Empty>No runs recorded yet</Empty>
+        ) : (
+          runs.map((run) => <RunCard key={run.run_id} run={run} signals={byRun.get(run.run_id) ?? []} strategy={strategy} />)
+        )}
+      </main>
+    </>
   );
 }
 
-function RunCard({ run, signals }: { run: RunRow; signals: RunSignal[] }) {
+function RunCard({ run, signals, strategy }: { run: RunRow; signals: RunSignal[]; strategy: Strategy }) {
+  const order = byVerdict(strategy);
   const mix = Object.entries(run.verdicts ?? {})
     .filter(([, n]) => Number(n) > 0)
-    .sort(([a], [b]) => byVerdict(a, b));
+    .sort(([a], [b]) => order(a, b));
   const total = mix.reduce((t, [, n]) => t + Number(n), 0);
-  const sorted = [...signals].sort((a, b) => byVerdict(a.verdict, b.verdict) || a.symbol.localeCompare(b.symbol));
+  const sorted = [...signals].sort((a, b) => order(a.verdict, b.verdict) || a.symbol.localeCompare(b.symbol));
 
   return (
     <article id={`run-${run.run_id}`} className="scroll-mt-4 rounded-xl border border-line bg-surface p-4 target:ring-2 target:ring-muted sm:p-5">
@@ -74,13 +87,13 @@ function RunCard({ run, signals }: { run: RunRow; signals: RunSignal[] }) {
           <>
             <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
               {mix.map(([v, n]) => (
-                <span key={v} className={verdictBg(v)} style={{ flexGrow: Number(n) }} />
+                <span key={v} className={verdictBg(v, strategy)} style={{ flexGrow: Number(n) }} />
               ))}
             </div>
             <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs" aria-label={`Verdict mix, ${total} signals`}>
               {mix.map(([v, n]) => (
                 <li key={v} className="flex items-center gap-1.5">
-                  <VerdictDot verdict={v} />
+                  <VerdictDot verdict={v} strategy={strategy} />
                   {v} <span className="font-semibold tabular-nums">{n}</span>
                 </li>
               ))}
@@ -102,12 +115,12 @@ function RunCard({ run, signals }: { run: RunRow; signals: RunSignal[] }) {
       {sorted.length > 0 && (
         <div className="mt-4">
           <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">Signals ({sorted.length})</h3>
-          <Chips signals={sorted.slice(0, VISIBLE_SIGNALS)} />
+          <Chips signals={sorted.slice(0, VISIBLE_SIGNALS)} strategy={strategy} />
           {sorted.length > VISIBLE_SIGNALS && (
             <details className="mt-2">
               <summary className="cursor-pointer text-xs text-muted">Show all {sorted.length}</summary>
               <div className="mt-2">
-                <Chips signals={sorted.slice(VISIBLE_SIGNALS)} />
+                <Chips signals={sorted.slice(VISIBLE_SIGNALS)} strategy={strategy} />
               </div>
             </details>
           )}
@@ -117,16 +130,16 @@ function RunCard({ run, signals }: { run: RunRow; signals: RunSignal[] }) {
   );
 }
 
-function Chips({ signals }: { signals: RunSignal[] }) {
+function Chips({ signals, strategy }: { signals: RunSignal[]; strategy: Strategy }) {
   return (
     <ul className="flex flex-wrap gap-1.5">
       {signals.map((s) => (
         <li key={s.signal_id}>
           <Link
-            href={`/trade/${s.signal_id}`}
+            href={signalHref(s.signal_id, strategy)}
             className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs hover:bg-chip"
           >
-            <VerdictDot verdict={s.verdict} />
+            <VerdictDot verdict={s.verdict} strategy={strategy} />
             <span className="font-medium">{s.symbol}</span>
             <span className="text-muted">{s.verdict}</span>
           </Link>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { sign } from "@/lib/format";
+import { signalHref, STRATEGIES, type Strategy } from "@/lib/strategy";
 import type { Num } from "@/lib/types";
 
 export function Section({
@@ -44,11 +45,11 @@ export function SubLabel({ children }: { children: ReactNode }) {
   return <span className="block text-[10px] uppercase leading-3 tracking-wide text-muted">{children}</span>;
 }
 
-/** A symbol linking to its trade page (keyed by signal_id, which survives ledger replays). */
-export function SymbolLink({ id, symbol }: { id: number; symbol: string }) {
+/** A symbol linking to its signal's detail (keyed by signal_id, which survives ledger replays). */
+export function SymbolLink({ id, symbol, strategy = "breakout" }: { id: number; symbol: string; strategy?: Strategy }) {
   return (
     <Link
-      href={`/trade/${id}`}
+      href={signalHref(id, strategy)}
       className="font-medium underline decoration-line underline-offset-4 hover:decoration-current"
     >
       {symbol}
@@ -213,30 +214,20 @@ export function Marker({ children, warn }: { children: ReactNode; warn?: boolean
   );
 }
 
-const VERDICT_BG: Record<string, string> = {
-  ENTRY: "bg-v-entry",
-  ENTRY_REDUCED: "bg-v-reduced",
-  WAIT_ALERT: "bg-v-alert",
-  WAIT: "bg-v-wait",
-  HOLD: "bg-v-hold",
-  NO_GO: "bg-v-nogo",
-};
-
-/** Fixed verdict order used by the runs page; unknown verdicts follow alphabetically. */
-export const VERDICT_ORDER = ["ENTRY", "ENTRY_REDUCED", "WAIT_ALERT", "WAIT", "HOLD", "NO_GO"];
-
-export function verdictRank(v: string): number {
-  const i = VERDICT_ORDER.indexOf(v);
-  return i === -1 ? VERDICT_ORDER.length : i;
+/** Position in the strategy's fixed verdict order; unknown verdicts sort after all known ones. */
+export function verdictRank(v: string, strategy: Strategy = "breakout"): number {
+  const order = STRATEGIES[strategy].verdictOrder;
+  const i = order.indexOf(v);
+  return i === -1 ? order.length : i;
 }
 
-export function verdictBg(v: string): string {
-  return VERDICT_BG[v] ?? "bg-muted";
+export function verdictBg(v: string, strategy: Strategy = "breakout"): string {
+  return STRATEGIES[strategy].verdictBg[v] ?? "bg-muted";
 }
 
 /** A coloured dot that keeps a verdict's colour consistent; the verdict name is always next to it. */
-export function VerdictDot({ verdict }: { verdict: string }) {
-  return <span aria-hidden className={`inline-block h-2 w-2 shrink-0 rounded-full ${verdictBg(verdict)}`} />;
+export function VerdictDot({ verdict, strategy = "breakout" }: { verdict: string; strategy?: Strategy }) {
+  return <span aria-hidden className={`inline-block h-2 w-2 shrink-0 rounded-full ${verdictBg(verdict, strategy)}`} />;
 }
 
 // ---------- Text blocks ----------

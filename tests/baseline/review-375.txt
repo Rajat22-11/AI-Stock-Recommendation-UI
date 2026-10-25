@@ -1,0 +1,319 @@
+[nav]
+Paper P&L
+Home
+Review
+Runs
+[main]
+Review
+How the agent's calls turned out, from its reviews and the ledger.
+Fewer than 30 closed trades — not statistically meaningful. 6 closed trades so far.
+WENT RIGHT
+0
+Nothing has gone right yet
+WENT WRONG
+12
+TIPSMUSIC
+ENTRY
+whipsaw_tight_stop
+closed
+-1.18 R · -₹3,185.02
+Filled 19 Oct at 754, stopped 22 Oct at 733.59 by the ledger pivot x0.99 leg (2.7% under fill), R -1.18. Lowest low since is 701.85 (23 Oct), still above the skill stop 693.68 (fill x0.92): skill_stop_still_intact = true. Close 717.05 is 2.3% under the exit, so no missed rally yet. 3rd pivot-leg exit in the current book where the skill stop held (SUNFLAG, LGEINDIA, TIPSMUSIC).
+22 Oct 2026 · agent
+ENGINERSIN
+ENTRY
+valid_stop
+closed
+-1.06 R · -₹836.98
+Filled 8 Oct at 282 (10% size), stopped 21 Oct at 259.44 (-8.0%, R -1.06) after MFE +9.2%. Ledger and skill stop were the same level (fill x0.92) and lows ran to -11.3% from fill; post-exit run -0.05%: a real failure, not a whipsaw.
+21 Oct 2026 · agent
+SOMANYCERA
+ENTRY
+valid_stop
+closed
+-1.06 R · -₹846.13
+Filled 8 Oct at 623.6, never worked (MFE +0.06%), stopped 19 Oct at 573.71 (-8.0%, R -1.06); MAE -11.5% broke the skill stop (fill x0.92 = 573.71, same level). Real failure; entry came with volume below what the agent had asked for that week.
+19 Oct 2026 · agent
+BOSCH_HCIL
+ENTRY_REDUCED
+valid_stop
+closed
+-1.08 R · -₹3,407.21
+Filled 5 Oct at 1999 (20.9% above the 13w SMA), stopped 15 Oct at 1872.39 on the pivot x0.99 ledger leg (low 1871.2), R -1.08. Fri 16 Oct low 1812.5 also broke the skill stop 1839.08 (fill x0.92), so skill_stop_still_intact = false: a real failure, not a whipsaw; post-exit run only +2.6%.
+15 Oct 2026 · agent
+LGEINDIA
+ENTRY_REDUCED
+whipsaw_tight_stop
+closed
+-1.49 R · -₹744.29
+Filled 12 Oct at 1755.3, stopped same day at 1737.45 by the pivot x0.99 ledger leg (1.0% below fill), R -1.49. Lowest low since was 1707.4, above the skill stop 1614.88 (fill x0.92), so the skill stop is still intact; post-exit run +1.6%, close 1720 on 16 Oct.
+12 Oct 2026 · agent
+SUNFLAG
+ENTRY_REDUCED
+whipsaw_tight_stop
+closed
+-1.12 R · -₹2,310.21
+Filled 5 Oct at 442, stopped same day at 423.72 by the pivot x 0.99 ledger leg (low 412.2); closed 455 (+2.9% above fill). Skill stop fill x 0.92 = 406.64 stayed intact. 4th of 5 book stop-outs on the pivot leg.
+5 Oct 2026 · agent
+ABDL
+ENTRY_REDUCED
+whipsaw_tight_stop
+no position
+PILOT
+Stopped 1 Oct at 704.58 by the pivot x 0.99 stop. Low 673.95 stayed above fill x 0.92 (673.39) by 0.56.
+25 Sep 2026 · agent
+ROLEXRINGS
+ENTRY
+whipsaw_tight_stop
+no position
+PILOT
+Stopped 1 Oct at 187.51 by the pivot x 0.99 stop. Low 186.90 stayed above fill x 0.92 (182.04).
+25 Sep 2026 · agent
+STEELCAS
+ENTRY
+valid_stop
+no position
+PILOT
+Stopped 1 Oct at 360.36. Low 343.95 also broke fill x 0.92 (349.14): a real failure under either stop rule.
+25 Sep 2026 · agent
+SOMANYCERA
+ENTRY
+rule_violation
+no position
+Entered with volume 2.17x against the 3.0x the agent required that week. Kept in the book; watch whether the volume rule matters.
+25 Sep 2026 · agent
+JSWINFRA
+ENTRY
+whipsaw_tight_stop
+no position
+PILOT
+Stopped the same day at 353.38 by the pivot x 0.99 leg of the ledger stop. Low through 1 Oct was 340.95, above fill x 0.92 (333.91): the skill stop would still hold.
+25 Sep 2026 · agent
+ENGINERSIN
+ENTRY
+valid_stop
+no position
+Filled 28 Sep at 316.90; stopped 8 Oct at 291.55 (-8.0%, R -1.06) on a 14.5M-share day (low 277.75, MAE -12.4%). Skill stop fill x 0.92 = 291.55 was the same level and also broke; post-exit run only +1.8%, so a real failure, not a whipsaw. Entry was 25.7% above the 13w SMA (weaker band).
+25 Sep 2026 · agent
+MISSED / AVOIDED
+2
+Tagged missed_runner / avoided_loser, plus never-taken signals that triggered and ran 15%+ within 4 weeks (missed) or fell 8%+ over 4 weeks (avoided).
+SKYGOLD
+WAIT_ALERT
+MISSED
++33.71% max in 4w · triggered 6 Oct 2026
+Signal 1 Oct 2026 · no position
+TATVA
+WAIT_ALERT
+MISSED
++15.23% max in 4w · triggered 6 Oct 2026
+Signal 1 Oct 2026 · no position
+OTHER NOTES 2
+RULE EFFECTIVENESS
+Rule pass weak fail n/a
+Weekly close above pivot -1.22 R
+4 trades
+ — — -1.06 R
+2 trades
+Breakout volume -1.29 R
+2 trades
+ -1.15 R
+2 trades
+ — -1.06 R
+2 trades
+13w SMA rising -1.23 R
+3 trades
+ — -1.18 R
+1 trade
+ -1.06 R
+2 trades
+Distance above 13w SMA -1.49 R
+1 trade
+ -1.13 R
+3 trades
+ — -1.06 R
+2 trades
+Prior correction depth -1.23 R
+3 trades
+ -1.18 R
+1 trade
+ — -1.06 R
+2 trades
+Close location in weekly range -1.13 R
+2 trades
+ — -1.31 R
+2 trades
+ -1.06 R
+2 trades
+Fundamental why (grade) -1.10 R
+3 trades
+ -1.29 R
+2 trades
+ -1.12 R
+1 trade
+ —
+Risk to stop -1.17 R
+6 trades
+ — — —
+Liquidity -1.17 R
+6 trades
+ — — —
+HOW TO READ THIS
+STATS
+Overall: 6 closed · 1 open · 0 not filled · win rate 0% · avg R -1.17 R · realised -₹7,462
+By why-grade
+A
+AVG R
+-1.06 R
+CLOSED
+1
+OPEN
+1
+NOT FILLED
+0
+WIN RATE
+0%
+AVG RETURN
+-8.48%
+AVG DAYS
+13
+REALISED
++₹3,031
+B
+AVG R
+-1.12 R
+CLOSED
+2
+OPEN
+0
+NOT FILLED
+0
+WIN RATE
+0%
+AVG RETURN
+-5.84%
+AVG DAYS
+7
+REALISED
+-₹4,031
+C
+AVG R
+-1.29 R
+CLOSED
+2
+OPEN
+0
+NOT FILLED
+0
+WIN RATE
+0%
+AVG RETURN
+-4.17%
+AVG DAYS
+5
+REALISED
+-₹4,152
+D
+AVG R
+-1.12 R
+CLOSED
+1
+OPEN
+0
+NOT FILLED
+0
+WIN RATE
+0%
+AVG RETURN
+-4.63%
+AVG DAYS
+0
+REALISED
+-₹2,310
+By setup
+A_base
+AVG R
+-1.10 R
+CLOSED
+5
+OPEN
+0
+NOT FILLED
+0
+WIN RATE
+0%
+AVG RETURN
+-6.32%
+AVG DAYS
+7.4
+REALISED
+-₹10,586
+B_flag
+AVG R
+-1.49 R
+CLOSED
+1
+OPEN
+1
+NOT FILLED
+0
+WIN RATE
+0%
+AVG RETURN
+-1.51%
+AVG DAYS
+0
+REALISED
++₹3,124
+By skill version
+2026-10-02-8169f728
+AVG R
+-1.17 R
+CLOSED
+6
+OPEN
+1
+NOT FILLED
+0
+WIN RATE
+0%
+AVG RETURN
+-5.52%
+AVG DAYS
+6.2
+REALISED
+-₹7,462
+By verdict
+ENTRY
+AVG R
+-1.10 R
+CLOSED
+3
+OPEN
+1
+NOT FILLED
+0
+WIN RATE
+0%
+AVG RETURN
+-6.72%
+AVG DAYS
+9
+REALISED
+-₹1,000
+ENTRY_REDUCED
+AVG R
+-1.23 R
+CLOSED
+3
+OPEN
+0
+NOT FILLED
+0
+WIN RATE
+0%
+AVG RETURN
+-4.32%
+AVG DAYS
+3.3
+REALISED
+-₹6,462

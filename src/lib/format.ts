@@ -116,6 +116,19 @@ export function rMult(v: Num | null | undefined): string {
   return n === null ? "—" : (n > 0 ? "+" : "") + n.toFixed(2) + " R";
 }
 
+/** First-of-month `date` string → "Oct 2026". String-based, like day(). */
+export function month(d: string | null | undefined): string {
+  if (!d) return "—";
+  const [y, m] = d.slice(0, 10).split("-");
+  const name = MONTHS[Number(m) - 1];
+  return y && name ? `${name} ${y}` : d;
+}
+
+/** A stored snake_case tag in words: "uptrend_under_pressure" → "uptrend under pressure". */
+export function words(tag: string): string {
+  return tag.replace(/_/g, " ");
+}
+
 /** Agent confidence on its 1–5 scale. */
 export function confidence(v: number | null | undefined): string {
   return v === null || v === undefined ? "n/a" : `${v} / 5`;
