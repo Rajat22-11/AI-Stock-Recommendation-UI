@@ -1,6 +1,14 @@
 import "server-only";
 import { cache } from "react";
 import { FEATURES, SOURCES, type Strategy } from "./strategy";
+import {
+  checklistOf,
+  isNearMiss,
+  PAGE_SIZE,
+  SIGNAL_VERDICTS,
+  type SignalFilters,
+  type ViewCheck,
+} from "./signals";
 import { supabase } from "./supabase";
 import type {
   BookRisk,
@@ -11,8 +19,11 @@ import type {
   Idea,
   LedgerEvent,
   OpenPosition,
-  OrangeMarket,
+  Activity,
+  GateRead,
+  OrangeGate,
   OrangeOpenExtras,
+  OrangeOverview,
   OrangeSignal,
   PendingEntry,
   Plan,
@@ -26,6 +37,8 @@ import type {
   RuleEffect,
   RunRow,
   RunSignal,
+  SignalEntry,
+  SignalsPage,
   SignalOutcome,
   StrategySummary,
   Trade,
@@ -292,33 +305,83 @@ export async function getRuns(strategy: Strategy): Promise<{ runs: RunRow[]; sig
   };
 }
 
-/** The current Orange market gate: the v_orange_market row flagged is_latest, or null before the first read. */
-export async function getOrangeMarket(): Promise<OrangeMarket | null> {
-  const market = await supabase()
-    .from("v_orange_market")
-    .select(
-      "as_of, market_state, state_source, marketsmith_label, state_since, nifty_close, nifty_sma50, nifty_sma150, nifty_sma200, nifty_stack_ok, filter_count, universe_count, size_guidance_pct, notes",
-    )
-    .eq("is_latest", true)
-    .maybeSingle();
-  check(market);
-  return (market.data ?? null) as OrangeMarket | null;
+/** The newest Orange market gate and the book's data date. */
+export async function getOrangeGate(): Promise<GateRead> {
+  const db = supabase();
+  const [gate, summary] = await Promise.all([
+    db
+      .from("orange_gate_log")
+      .select("as_of, state, pct_above_50dma, index_trend, ad_ratio, advances, declines, size_cap_pct, notes")
+      .order("as_of", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    db.from("v_strategy_summary").select("processed_through").eq("strategy", "orange").maybeSingle(),
+  ]);
+  check(gate, summary);
+  return {
+    gate: (gate.data ?? null) as OrangeGate | null,
+    processedThrough: (summary.data?.processed_through ?? null) as string | null,
+  };
 }
 
 const ORANGE_PLAN_COLUMNS =
   "signal_id, symbol, signal_date, verdict, priority_rank, pivot, band_low, band_high, stop, stop_pct, target_pct, reward_risk, size_pct, window_start, window_end, market_state, zone, base_points, base_candles, base_depth_pct, base_grade, rs_tag, perf_3m, perf_6m, perf_12m, group_rank, is_leader, demand_grade, comparative_passes, comparative_needed, fundamentals_score, risk_sources, risk_source_count, proxies, why_text, notes";
 
+const WATCH_COLUMNS = `${ORANGE_PLAN_COLUMNS}, target, position_value, rupee_risk, portfolio_risk_pct, last_close, last_dist_to_pivot_pct, last_close_in_band`;
+
+function readWatchlist() {
+  return supabase()
+    .from("v_orange_watchlist")
+    .select(WATCH_COLUMNS)
+    .order("priority_rank", { ascending: true, nullsFirst: false })
+    .order("symbol");
+}
+
+/** Home's activity feed length and number of reviews. */
+const ACTIVITY_ROWS = 10;
+const REVIEW_ROWS = 3;
+
+/** What Orange Home shows besides the paper book. */
+export async function getOrangeOverview(): Promise<OrangeOverview> {
+  const db = supabase();
+  const [watchlist, latestRun, reviews, activity] = await Promise.all([
+    readWatchlist(),
+    db
+      .from("v_orange_run_log")
+      .select("run_id, status, started_at")
+      .order("started_at", { ascending: false, nullsFirst: false })
+      .order("run_id", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    db
+      .from("v_orange_run_log")
+      .select("run_id, run_type, data_as_of, observations, lessons")
+      .or("observations.not.is.null,lessons.not.is.null")
+      .order("started_at", { ascending: false, nullsFirst: false })
+      .order("run_id", { ascending: false })
+      .limit(REVIEW_ROWS),
+    db
+      .from("v_orange_activity")
+      .select("ts, d, kind, symbol, what, price, qty, pnl, detail, signal_id, position_id")
+      .order("ts", { ascending: false })
+      .order("signal_id", { ascending: false })
+      .limit(ACTIVITY_ROWS),
+  ]);
+  check(watchlist, latestRun, reviews, activity);
+  return {
+    watchlist: (watchlist.data ?? []) as unknown as WatchItem[],
+    latestRun: (latestRun.data ?? null) as OrangeOverview["latestRun"],
+    reviews: (reviews.data ?? []) as OrangeOverview["reviews"],
+    activity: (activity.data ?? []) as Activity[],
+  };
+}
+
 /** The Orange watchlist, plus one signal and its checklist when the drawer asks for it. */
 export async function getWatchlist(signalId: number | null): Promise<Watchlist> {
   const db = supabase();
   const [items, signal, checklist] = await Promise.all([
-    db
-      .from("v_orange_watchlist")
-      .select(
-        `${ORANGE_PLAN_COLUMNS}, target, position_value, rupee_risk, portfolio_risk_pct, last_close, last_dist_to_pivot_pct, last_close_in_band`,
-      )
-      .order("priority_rank", { ascending: true, nullsFirst: false })
-      .order("symbol"),
+    readWatchlist(),
     signalId === null
       ? Promise.resolve({ data: null, error: null })
       : db
@@ -346,4 +409,138 @@ export async function getWatchlist(signalId: number | null): Promise<Watchlist> 
             checklist: (checklist.data ?? []) as ChecklistRow[],
           },
   };
+}
+
+/** Rows requested per call by readAll; must not exceed the API's own row cap. */
+const API_PAGE = 1000;
+
+/** Reads every row of a query that may exceed one response. The query needs a total order. */
+async function readAll<T>(
+  query: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (;;) {
+    const r = await query(rows.length, rows.length + API_PAGE - 1);
+    check(r);
+    const batch = (r.data ?? []) as T[];
+    rows.push(...batch);
+    if (batch.length < API_PAGE) return rows;
+  }
+}
+
+const SIGNAL_COLUMNS = "signal_id, symbol, signal_date, verdict, source, why_text, notes";
+
+type SignalRow = Omit<SignalEntry, "checklist">;
+type ChecklistViewRow = ViewCheck & { signal_id: number };
+type DetailChecklist = { signal_id: number; checklist: unknown };
+
+function groupBySignal(rows: ChecklistViewRow[]): Map<number, ViewCheck[]> {
+  const map = new Map<number, ViewCheck[]>();
+  for (const r of rows) {
+    const list = map.get(r.signal_id) ?? [];
+    list.push(r);
+    map.set(r.signal_id, list);
+  }
+  return map;
+}
+
+/** One page of live SKIP and WATCH signals under the URL's filters, with their checklists. */
+export async function getSignals(filters: SignalFilters): Promise<SignalsPage> {
+  const db = supabase();
+  const verdicts: string[] = filters.verdict ? [filters.verdict] : [...SIGNAL_VERDICTS];
+
+  const dated = await readAll<{ signal_date: string }>((from, to) =>
+    db
+      .from("v_orange_signals")
+      .select("signal_date")
+      .eq("superseded", false)
+      .eq("excluded", false)
+      .in("verdict", [...SIGNAL_VERDICTS])
+      .order("signal_date", { ascending: false })
+      .order("signal_id")
+      .range(from, to),
+  );
+  const dates = [...new Set(dated.map((r) => r.signal_date))];
+  const date = filters.date ?? dates[0] ?? "all";
+
+  /** The matching signals, unordered. */
+  const matching = (columns: string, options?: { count: "exact"; head: true }) => {
+    const q = db
+      .from("v_orange_signals")
+      .select(columns, options)
+      .eq("superseded", false)
+      .eq("excluded", false)
+      .in("verdict", verdicts);
+    return date === "all" ? q : q.eq("signal_date", date);
+  };
+  const ordered = (columns: string) =>
+    matching(columns).order("signal_date", { ascending: false }).order("symbol").order("signal_id");
+  const clamp = (total: number) => {
+    const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    return { total, pages, page: Math.min(filters.page, pages) };
+  };
+
+  let paging: ReturnType<typeof clamp>;
+  let rows: SignalRow[];
+  if (!filters.near) {
+    // Count first: asking for an offset past the end is an API error.
+    const counted = await matching("signal_id", { count: "exact", head: true });
+    check(counted);
+    paging = clamp(counted.count ?? 0);
+    const from = (paging.page - 1) * PAGE_SIZE;
+    const page = await ordered(SIGNAL_COLUMNS).range(from, from + PAGE_SIZE - 1);
+    check(page);
+    rows = (page.data ?? []) as unknown as SignalRow[];
+  } else {
+    // The database stores no fail counts, so every candidate's statuses are counted here. The
+    // checklist view is filtered the same way as the signals (it already omits superseded ones).
+    const [candidates, statuses, details] = await Promise.all([
+      readAll<SignalRow>((from, to) => ordered(SIGNAL_COLUMNS).range(from, to)),
+      readAll<ChecklistViewRow>((from, to) => {
+        const q = db
+          .from("v_orange_signal_checklist")
+          .select("signal_id, rule, status")
+          .eq("excluded", false)
+          .in("verdict", verdicts)
+          .neq("status", "n/a");
+        return (date === "all" ? q : q.eq("signal_date", date)).order("signal_id").order("ord").range(from, to);
+      }),
+      readAll<DetailChecklist>((from, to) =>
+        db
+          .from("orange_signal_detail")
+          .select("signal_id, checklist")
+          .not("checklist", "is", null)
+          .order("signal_id")
+          .range(from, to),
+      ),
+    ]);
+    const view = groupBySignal(statuses);
+    const detail = new Map(details.map((d) => [d.signal_id, d.checklist]));
+    const near = candidates.filter((c) => isNearMiss(checklistOf(detail.get(c.signal_id), view.get(c.signal_id) ?? [])));
+    paging = clamp(near.length);
+    rows = near.slice((paging.page - 1) * PAGE_SIZE, paging.page * PAGE_SIZE);
+  }
+
+  let entries: SignalEntry[] = [];
+  if (rows.length > 0) {
+    const ids = rows.map((r) => r.signal_id);
+    const [view, detail] = await Promise.all([
+      db
+        .from("v_orange_signal_checklist")
+        .select("signal_id, rule, measured, status")
+        .in("signal_id", ids)
+        .order("signal_id")
+        .order("ord"),
+      db.from("orange_signal_detail").select("signal_id, checklist").in("signal_id", ids),
+    ]);
+    check(view, detail);
+    const byView = groupBySignal((view.data ?? []) as ChecklistViewRow[]);
+    const byDetail = new Map(((detail.data ?? []) as DetailChecklist[]).map((d) => [d.signal_id, d.checklist]));
+    entries = rows.map((r) => ({
+      ...r,
+      checklist: checklistOf(byDetail.get(r.signal_id), byView.get(r.signal_id) ?? []),
+    }));
+  }
+
+  return { dates, date, entries, ...paging };
 }

@@ -129,6 +129,23 @@ export function words(tag: string): string {
   return tag.replace(/_/g, " ");
 }
 
+/**
+ * The stored `proxies` JSON as display lines. Runs have written it both as a list of tags and
+ * as an object of measurement notes ("name: value"); any other shape gives no lines.
+ */
+export function proxyList(v: unknown): string[] {
+  if (Array.isArray(v)) return v.map((e) => words(jsonText(e)));
+  if (typeof v !== "object" || v === null) return [];
+  return Object.entries(v).map(([name, value]) => {
+    const text = Array.isArray(value) ? value.map((e) => words(jsonText(e))).join(", ") : jsonText(value);
+    return `${words(name)}: ${text}`;
+  });
+}
+
+function jsonText(v: unknown): string {
+  return typeof v === "string" ? v : JSON.stringify(v);
+}
+
 /** Agent confidence on its 1–5 scale. */
 export function confidence(v: number | null | undefined): string {
   return v === null || v === undefined ? "n/a" : `${v} / 5`;

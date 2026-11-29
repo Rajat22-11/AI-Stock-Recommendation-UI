@@ -5,10 +5,10 @@ import { MarketGate } from "@/components/MarketGate";
 import { SignalDrawer } from "@/components/SignalDrawer";
 import { SiteNav } from "@/components/SiteNav";
 import { WatchGroups } from "@/components/Watchlist";
-import { getOrangeMarket, getWatchlist } from "@/lib/queries";
-import { parseStrategy, withStrategy } from "@/lib/strategy";
+import { getOrangeGate, getWatchlist } from "@/lib/queries";
+import { pageMetadata, parseStrategy, withStrategy } from "@/lib/strategy";
 
-export const metadata: Metadata = { title: "Watchlist · Paper P&L" };
+export const metadata: Metadata = pageMetadata("orange", "Watchlist");
 
 /** A signal id from the query, 0 (which matches nothing) when malformed, null when absent. */
 function parseSignal(raw: string | string[] | undefined): number | null {
@@ -24,7 +24,7 @@ export default async function WatchlistPage({ searchParams }: PageProps<"/watchl
   if (parseStrategy(query.strategy) !== "orange") {
     redirect(signalId === null ? withStrategy("/watchlist", "orange") : `${withStrategy("/watchlist", "orange")}&signal=${signalId}`);
   }
-  const [market, { items, signal }] = await Promise.all([getOrangeMarket(), getWatchlist(signalId)]);
+  const [market, { items, signal }] = await Promise.all([getOrangeGate(), getWatchlist(signalId)]);
 
   return (
     <>
@@ -34,7 +34,7 @@ export default async function WatchlistPage({ searchParams }: PageProps<"/watchl
           <h1 className="text-2xl font-semibold tracking-tight">Watchlist</h1>
           <p className="text-sm text-muted">Latest Orange signal per symbol over the last 21 days, buy zone first.</p>
         </header>
-        <MarketGate row={market} />
+        <MarketGate {...market} />
         <WatchGroups items={items} />
         <p className="text-xs text-muted">Figures come from the tracker database. Paper trading, not investment advice.</p>
       </main>

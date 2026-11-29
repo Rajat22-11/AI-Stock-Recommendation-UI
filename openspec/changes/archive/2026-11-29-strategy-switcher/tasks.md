@@ -116,6 +116,8 @@
 
 ## Workflow follow-up
 
+- Archived on 29 Nov 2026 with 1.2 and 7.3 unchecked, by the owner's decision. On that date commit `6e5924e` was live on Render and `/`, `/review`, `/?strategy=orange` and `/runs?strategy=orange` returned HTTP 200; page contents were not compared. No separate group 1 deploy was seen. `/watchlist?strategy=orange`, with and without `signal=250`, returned HTTP 500 (`TypeError: d.map is not a function`), likely from object-shaped `proxies`; task 2.1 of `orange-page-redesign` covers it.
+
 - Report the DB text issues to the tracker owner (outside this repo): `v_orange_signal_checklist.measured` concatenates nulls ("2 points, 4 candles,  zone", "%", "% (grade )"), and `v_orange_market` has no Nifty 150/200 SMA.
 - Follow-up change for the activity feed (`v_activity` / `v_orange_activity`).
 - The README says to recapture the baseline from `main`. That only works after this branch is merged; until then, recapture from `061bba3` (design D12).

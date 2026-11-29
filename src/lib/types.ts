@@ -1,3 +1,5 @@
+import type { CheckItem } from "./signals";
+
 // Row shapes for the site's reads. PostgREST may return numeric columns as
 // numbers or strings, so money-like fields are typed as Num and formatted, never computed.
 export type Num = number | string;
@@ -329,24 +331,23 @@ export type PnlYear = {
   trades_closed: number;
 };
 
-/** The latest v_orange_market row: the Orange market gate. */
-export type OrangeMarket = {
+/** The newest orange_gate_log row: the Orange market gate. */
+export type OrangeGate = {
   as_of: string;
-  market_state: string;
-  state_source: string;
-  /** MarketSmith's raw label when the gate rule moved the state away from it; null when not read. */
-  marketsmith_label: string | null;
-  state_since: string | null;
-  nifty_close: Num | null;
-  nifty_sma50: Num | null;
-  nifty_sma150: Num | null;
-  nifty_sma200: Num | null;
-  nifty_stack_ok: boolean | null;
-  filter_count: number | null;
-  universe_count: number | null;
-  size_guidance_pct: Num | null;
+  /** Market Strength's state: strong, mixed or weak. */
+  state: string;
+  pct_above_50dma: Num | null;
+  /** jsonb; only `nifty500`, a text trend against the 21/50/200 EMA, is shown. */
+  index_trend: { nifty500?: string | null } | null;
+  ad_ratio: Num | null;
+  advances: number | null;
+  declines: number | null;
+  size_cap_pct: Num | null;
   notes: string | null;
 };
+
+/** The gate plus the book's data date, which tells whether the gate has fallen behind. */
+export type GateRead = { gate: OrangeGate | null; processedThrough: string | null };
 
 /** Plan and qualifier columns shared by v_orange_watchlist and v_orange_signals. */
 type OrangePlan = {
@@ -383,7 +384,8 @@ type OrangePlan = {
   fundamentals_score: number | null;
   risk_sources: string[] | null;
   risk_source_count: number | null;
-  proxies: string[] | null;
+  /** A list of tags or an object of notes, depending on the run; read through proxyList(). */
+  proxies: unknown;
   why_text: string | null;
   notes: string | null;
 };
@@ -397,6 +399,54 @@ export type WatchItem = OrangePlan & {
   last_close: Num | null;
   last_dist_to_pivot_pct: Num | null;
   last_close_in_band: boolean | null;
+};
+
+/** What Orange Home shows besides the paper book. */
+export type OrangeOverview = {
+  watchlist: WatchItem[];
+  /** The most recently started run, or null before the first one. */
+  latestRun: Pick<RunRow, "run_id" | "status" | "started_at"> | null;
+  /** Newest runs that recorded observations or lessons. */
+  reviews: Pick<RunRow, "run_id" | "run_type" | "data_as_of" | "observations" | "lessons">[];
+  activity: Activity[];
+};
+
+/** A row of v_orange_activity: a signal or a ledger event. For signals, `price` is the stop. */
+export type Activity = {
+  ts: string;
+  d: string;
+  kind: string;
+  symbol: string;
+  what: string;
+  price: Num | null;
+  qty: number | null;
+  pnl: Num | null;
+  detail: string | null;
+  signal_id: number | null;
+  position_id: number | null;
+};
+
+/** One SKIP or WATCH signal on /signals, with its normalised checklist. */
+export type SignalEntry = {
+  signal_id: number;
+  symbol: string;
+  signal_date: string;
+  verdict: string;
+  source: string | null;
+  why_text: string | null;
+  notes: string | null;
+  checklist: CheckItem[];
+};
+
+export type SignalsPage = {
+  /** Signal dates that have live SKIP or WATCH signals, newest first. */
+  dates: string[];
+  /** The date filter in effect: a date, or "all". */
+  date: string;
+  entries: SignalEntry[];
+  total: number;
+  page: number;
+  pages: number;
 };
 
 /** A row of v_orange_signals: any Orange signal, on the watchlist or not. */

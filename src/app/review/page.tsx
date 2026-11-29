@@ -6,11 +6,13 @@ import { SiteNav } from "@/components/SiteNav";
 import { Empty, InfoTip, Marker, Section, Signed, SymbolLink, TagChip } from "@/components/ui";
 import { day, pct, plainPct, rMult, signedInr } from "@/lib/format";
 import { getReview } from "@/lib/queries";
-import { FEATURES, parseStrategy, type Strategy } from "@/lib/strategy";
+import { FEATURES, pageMetadata, parseStrategy, type Strategy } from "@/lib/strategy";
 import { AVOIDED_RET_PCT, bucket, isUnresolved, MISSED_UP_PCT, statusLabel, toneOf, type Reviewed } from "@/lib/review";
 import type { RuleEffect, SignalOutcome, TradeStat } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Review · Paper P&L" };
+export async function generateMetadata({ searchParams }: PageProps<"/review">): Promise<Metadata> {
+  return pageMetadata(parseStrategy((await searchParams).strategy), "Review");
+}
 
 /** Below this many closed trades the stats carry a warning. */
 const MEANINGFUL_CLOSED = 30;

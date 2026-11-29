@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { connection } from "next/server";
 import { BookRisk } from "@/components/BookRisk";
@@ -5,12 +6,13 @@ import { DataList, type Column } from "@/components/DataList";
 import { EquityCurve } from "@/components/EquityCurve";
 import { Ideas } from "@/components/Ideas";
 import { MarketGate } from "@/components/MarketGate";
+import { FreshnessBadge, LatestReviews, RecentActivity, WatchSummary } from "@/components/OrangeOverview";
 import { Returns } from "@/components/Returns";
 import { SiteNav } from "@/components/SiteNav";
 import { Empty, RetroBadge, Section, Signed, SymbolLink } from "@/components/ui";
 import { asNumber, day, inr, pct, price, signedInr } from "@/lib/format";
-import { getDashboard, getOrangeMarket } from "@/lib/queries";
-import { FEATURES, parseStrategy, STRATEGIES, type Strategy } from "@/lib/strategy";
+import { getDashboard, getOrangeGate, getOrangeOverview } from "@/lib/queries";
+import { FEATURES, pageMetadata, parseStrategy, STRATEGIES, type Strategy } from "@/lib/strategy";
 import type { ClosedTrade, OpenPosition, PendingEntry, StrategySummary } from "@/lib/types";
 
 // A position whose DB-reported distance to stop is at or below this is highlighted.
@@ -95,17 +97,96 @@ function pendingColumns(strategy: Strategy): Column<PendingEntry>[] {
   ];
 }
 
+// What each empty Orange position list needs before it shows a row.
+const ORANGE_EMPTY_HINTS = {
+  open: "One appears after a signal meets the paper fill rules.",
+  closed: "A trade appears here once an open position is exited.",
+  pending: "One appears when a run records a buy-zone signal, until it fills or its entry window ends.",
+};
+
+export async function generateMetadata({ searchParams }: PageProps<"/">): Promise<Metadata> {
+  return pageMetadata(parseStrategy((await searchParams).strategy));
+}
+
 export default async function Home({ searchParams }: PageProps<"/">) {
   await connection(); // render per request: data changes whenever a run processes the ledger
   const query = await searchParams;
   const strategy = parseStrategy(query.strategy);
   const features = FEATURES[strategy];
-  const [{ equity, open, closed, pending, summary, bookRisk, ideas, monthly, yearly }, market] = await Promise.all([
-    getDashboard(strategy),
-    features.marketGate ? getOrangeMarket() : null,
-  ]);
+  const orange = strategy === "orange";
+  const [{ equity, open, closed, pending, summary, bookRisk, ideas, monthly, yearly }, market, overview] =
+    await Promise.all([
+      getDashboard(strategy),
+      features.marketGate ? getOrangeGate() : null,
+      orange ? getOrangeOverview() : null,
+    ]);
   const latest = equity.at(-1);
   const tab = query.ideas === "watch" ? "watch" : "entry";
+  const dataDate = summary?.processed_through ?? null;
+  const hint = (key: keyof typeof ORANGE_EMPTY_HINTS) => (orange ? `. ${ORANGE_EMPTY_HINTS[key]}` : null);
+
+  const tiles = (
+    <section className="grid grid-cols-2 gap-3 sm:grid-cols-5" aria-label="Summary">
+      <Tile label="Capital" value={inr(latest?.capital)} />
+      <Tile label="Equity" value={inr(latest?.equity)} />
+      <Tile
+        label="Realised P&L"
+        value={<Signed value={latest?.realized_cum ?? null}>{signedInr(latest?.realized_cum)}</Signed>}
+      />
+      <Tile
+        label="Unrealised P&L"
+        value={<Signed value={latest?.unrealized ?? null}>{signedInr(latest?.unrealized)}</Signed>}
+      />
+      <Tile
+        label="Return"
+        wide
+        value={<Signed value={latest?.return_pct ?? null}>{pct(latest?.return_pct)}</Signed>}
+      />
+    </section>
+  );
+
+  const performance = (
+    <>
+      <Section title="Equity curve">
+        <EquityCurve rows={equity} />
+      </Section>
+
+      <Returns monthly={monthly} yearly={yearly} />
+    </>
+  );
+
+  const positions = (
+    <>
+      <Section title="Open positions" count={open.length}>
+        {open.length === 0 ? (
+          <Empty>No open positions{hint("open")}</Empty>
+        ) : (
+          <DataList
+            rows={open}
+            columns={openColumns(strategy)}
+            rowKey={(p) => p.signal_id}
+            highlight={isNearStop}
+          />
+        )}
+      </Section>
+
+      <Section title="Closed trades" count={closed.length}>
+        {closed.length === 0 ? (
+          <Empty>No closed trades yet{hint("closed")}</Empty>
+        ) : (
+          <DataList rows={closed} columns={closedColumns(strategy)} rowKey={(t) => t.signal_id} />
+        )}
+      </Section>
+
+      <Section title="Pending entries" count={pending.length}>
+        {pending.length === 0 ? (
+          <Empty>No pending entries{hint("pending")}</Empty>
+        ) : (
+          <DataList rows={pending} columns={pendingColumns(strategy)} rowKey={(e) => e.signal_id} />
+        )}
+      </Section>
+    </>
+  );
 
   return (
     <>
@@ -114,66 +195,24 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <header className="mb-2">
           <h1 className="text-2xl font-semibold tracking-tight">Paper P&amp;L</h1>
           <p className="text-sm text-muted">{subtitle(strategy, summary)}</p>
+          {overview && <FreshnessBadge dataDate={dataDate} latestRun={overview.latestRun} />}
         </header>
 
-        {features.marketGate && <MarketGate row={market} />}
+        {market && <MarketGate {...market} />}
+        {overview && <WatchSummary items={overview.watchlist} dataDate={dataDate} />}
 
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-5" aria-label="Summary">
-          <Tile label="Capital" value={inr(latest?.capital)} />
-          <Tile label="Equity" value={inr(latest?.equity)} />
-          <Tile
-            label="Realised P&L"
-            value={<Signed value={latest?.realized_cum ?? null}>{signedInr(latest?.realized_cum)}</Signed>}
-          />
-          <Tile
-            label="Unrealised P&L"
-            value={<Signed value={latest?.unrealized ?? null}>{signedInr(latest?.unrealized)}</Signed>}
-          />
-          <Tile
-            label="Return"
-            wide
-            value={<Signed value={latest?.return_pct ?? null}>{pct(latest?.return_pct)}</Signed>}
-          />
-        </section>
+        {tiles}
 
         <BookRisk row={bookRisk} />
 
         {features.ideas && <Ideas ideas={ideas} tab={tab} />}
 
-        <Section title="Equity curve">
-          <EquityCurve rows={equity} />
-        </Section>
+        {/* Orange leads with the positions; Breakout keeps the curve above them. */}
+        {orange ? positions : performance}
+        {orange ? performance : positions}
 
-        <Returns monthly={monthly} yearly={yearly} />
-
-        <Section title="Open positions" count={open.length}>
-          {open.length === 0 ? (
-            <Empty>No open positions</Empty>
-          ) : (
-            <DataList
-              rows={open}
-              columns={openColumns(strategy)}
-              rowKey={(p) => p.signal_id}
-              highlight={isNearStop}
-            />
-          )}
-        </Section>
-
-        <Section title="Closed trades" count={closed.length}>
-          {closed.length === 0 ? (
-            <Empty>No closed trades yet</Empty>
-          ) : (
-            <DataList rows={closed} columns={closedColumns(strategy)} rowKey={(t) => t.signal_id} />
-          )}
-        </Section>
-
-        <Section title="Pending entries" count={pending.length}>
-          {pending.length === 0 ? (
-            <Empty>No pending entries</Empty>
-          ) : (
-            <DataList rows={pending} columns={pendingColumns(strategy)} rowKey={(e) => e.signal_id} />
-          )}
-        </Section>
+        {overview && <LatestReviews reviews={overview.reviews} />}
+        {overview && <RecentActivity rows={overview.activity} />}
 
         <footer className="pt-2 text-xs text-muted">
           Figures are computed by the tracker database; this page only displays them. Paper trading, not

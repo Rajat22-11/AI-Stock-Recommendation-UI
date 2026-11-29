@@ -72,6 +72,18 @@ export const STRATEGIES: Record<Strategy, StrategyInfo> = {
   },
 };
 
+const ORANGE_DESCRIPTION = "Read-only paper P&L for the Orange swing strategy.";
+
+/**
+ * Title and description for a page. Breakout's Home passes no page and inherits the root layout's;
+ * its other pages keep their old titles. Orange titles and descriptions name the Orange book.
+ */
+export function pageMetadata(strategy: Strategy, page?: string): { title?: string; description?: string } {
+  if (strategy === "breakout") return page ? { title: `${page} · Paper P&L` } : {};
+  const title = [page, STRATEGIES.orange.label, "Paper P&L"].filter(Boolean).join(" · ");
+  return { title, description: ORANGE_DESCRIPTION };
+}
+
 export const STRATEGY_LIST: Strategy[] = ["breakout", "orange"];
 
 /** Top-level pages per strategy, in nav order. A path missing here does not exist for that strategy. */
@@ -84,6 +96,7 @@ export const ROUTES: Record<Strategy, { href: string; label: string }[]> = {
   orange: [
     { href: "/", label: "Home" },
     { href: "/watchlist", label: "Watchlist" },
+    { href: "/signals", label: "Signals" },
     { href: "/review", label: "Review" },
     { href: "/runs", label: "Runs" },
   ],

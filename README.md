@@ -1,6 +1,6 @@
 # Paper P&L
 
-A single public, read-only page showing the paper P&L of the breakout-with-volume tracker in Supabase. All figures are computed by the database (`process_ledger` and the `v_*` views). This app only reads and formats them.
+A public, read-only site showing the paper P&L of two trackers in Supabase: the breakout-with-volume book and the Orange swing book (`?strategy=orange`). All figures are computed by the database (the ledger functions and the `v_*` views). This app only reads and formats them.
 
 ## Run locally
 
@@ -31,11 +31,14 @@ The text diff is the check. Screenshots land in `tests/current/` for a visual co
 
 ## Layout
 
-- `src/app/page.tsx`: the page (summary, equity curve, open positions, closed trades, pending entries)
+- `src/app/page.tsx`: Home (summary, equity curve, open positions, closed trades, pending entries; Orange adds the market gate, watchlist, reviews and activity)
 - `src/app/error.tsx`: shown when the database can't be reached
 - `src/components/`: `EquityCurve` (server-rendered SVG) and small table/section helpers
 - `src/lib/strategy.ts`: Breakout | Orange. Parses `?strategy=`, maps each strategy to its views, routes and verdict colours (the only place that names a strategy's views)
 - `src/app/watchlist/page.tsx`: the Orange watchlist and its `?signal=` drawer
+- `src/app/signals/page.tsx`: Orange SKIP and WATCH signals with checklists, filtered and paged through the URL (`src/lib/signals.ts`)
+- `src/components/MarketGate.tsx`: the Orange market gate, from the newest `orange_gate_log` row
+- `src/components/OrangeOverview.tsx`: the sections only Orange Home has (freshness, watchlist, reviews, activity)
 - `src/lib/queries.ts`: one Supabase reader per page, each taking the strategy
 - `src/lib/format.ts`: INR (lakh/crore grouping), percent and date formatting
 - `openspec/`: the change proposal, specs, design and tasks behind this app

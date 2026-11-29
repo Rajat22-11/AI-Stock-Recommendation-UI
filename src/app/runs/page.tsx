@@ -6,11 +6,13 @@ import { MarketGate } from "@/components/MarketGate";
 import { SiteNav } from "@/components/SiteNav";
 import { Empty, Marker, VerdictDot, verdictBg, verdictRank } from "@/components/ui";
 import { day, istTime } from "@/lib/format";
-import { getOrangeMarket, getRuns } from "@/lib/queries";
-import { FEATURES, parseStrategy, signalHref, type Strategy } from "@/lib/strategy";
+import { getOrangeGate, getRuns } from "@/lib/queries";
+import { FEATURES, pageMetadata, parseStrategy, signalHref, type Strategy } from "@/lib/strategy";
 import type { RunRow, RunSignal } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Runs · Paper P&L" };
+export async function generateMetadata({ searchParams }: PageProps<"/runs">): Promise<Metadata> {
+  return pageMetadata(parseStrategy((await searchParams).strategy), "Runs");
+}
 
 /** Signal chips shown before the rest collapse behind "Show all N". */
 const VISIBLE_SIGNALS = 12;
@@ -25,7 +27,7 @@ export default async function RunsPage({ searchParams }: PageProps<"/runs">) {
   const strategy = parseStrategy((await searchParams).strategy);
   const [{ runs, signals }, market] = await Promise.all([
     getRuns(strategy),
-    FEATURES[strategy].marketGate ? getOrangeMarket() : null,
+    FEATURES[strategy].marketGate ? getOrangeGate() : null,
   ]);
 
   const byRun = new Map<number, RunSignal[]>();
@@ -43,7 +45,7 @@ export default async function RunsPage({ searchParams }: PageProps<"/runs">) {
           <h1 className="text-2xl font-semibold tracking-tight">Runs</h1>
           <p className="text-sm text-muted">Every agent run, newest first, with what it decided and what it learned.</p>
         </header>
-        {FEATURES[strategy].marketGate && <MarketGate row={market} />}
+        {market && <MarketGate {...market} />}
         {runs.length === 0 ? (
           <Empty>No runs recorded yet</Empty>
         ) : (

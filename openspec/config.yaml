@@ -1,32 +1,25 @@
 schema: spec-driven
 
-# Project context (optional)
-# This is shown to AI when creating artifacts.
-# Add your tech stack, conventions, style guides, domain knowledge, etc.
-# Example:
-#   context: |
-#     Tech stack: TypeScript, React, Node.js
-#     We use conventional commits
-#     Domain: e-commerce platform
+# Project context, shown to the AI for every artifact and for apply and archive.
+context: |
+  Testing is mandatory: after making any change to this app, always run it on localhost and
+  verify the changed behaviour in a real browser with Playwright. A passing lint or build alone
+  does not count as tested. Report what was checked, and say plainly if anything was not.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always include a "Non-goals" section
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+# Per-artifact rules.
+rules:
+  tasks:
+    - Each task that changes what the app does must say how it is verified on localhost with Playwright
+    - End the task list with an integration check that runs the app on localhost and verifies the change with Playwright
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+# Per-operation guidance.
+operations:
+  apply:
+    guidance:
+      - "Test after every change, not only at the end: npm run lint, npm run build, then npx next start -p 3100"
+      - "With the server running, drive the changed pages with Playwright: check content and interactions (links, forms, expanders), browser console errors, and 375px and 1280px widths in light and dark"
+      - "Check that Breakout pages are unchanged with npm run snapshot:compare; capture the baseline before editing if the data date has moved"
+      - "Compare figures shown on screen with the database using read-only queries, and never submit anything that writes to the live database"
+      - "Restart the server after rebuilding, and stop it when finished; on Windows confirm the port is free, as the node child process can outlive its shell"
+      - "Keep throwaway test scripts outside the project"
+      - "Mark a task done only after its verification has passed"

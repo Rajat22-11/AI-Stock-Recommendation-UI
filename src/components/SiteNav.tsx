@@ -63,7 +63,11 @@ function NavBar({ strategy, path }: { strategy: Strategy; path: string | null })
   );
 }
 
-/** Two links, not a toggle: each keeps the current page when the other strategy has it, else goes home. */
+/**
+ * Two links, not a toggle: each keeps the current page when the other strategy has it, else goes home.
+ * Plain anchors on purpose: Next's client router reuses a path's cached <head> across ?strategy=
+ * values, which leaves the other book's title on screen. A full load starts with an empty cache.
+ */
 function StrategySwitch({ strategy, path }: { strategy: Strategy; path: string | null }) {
   return (
     <div
@@ -75,14 +79,14 @@ function StrategySwitch({ strategy, path }: { strategy: Strategy; path: string |
       {STRATEGY_LIST.map((s) => {
         const active = s === strategy;
         return (
-          <Link
+          <a
             key={s}
             href={switchHref(s, path)}
             aria-current={active ? "true" : undefined}
             className={`rounded-md px-2.5 py-1 ${active ? "bg-chip font-medium" : "text-muted hover:text-foreground"}`}
           >
             {STRATEGIES[s].label}
-          </Link>
+          </a>
         );
       })}
     </div>

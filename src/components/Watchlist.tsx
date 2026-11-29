@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Field, Marker, Section, SubLabel, TagChip, VerdictDot } from "@/components/ui";
-import { day, inr, pct, plainPct, price, rr, words } from "@/lib/format";
+import { day, inr, pct, plainPct, price, proxyList, rr } from "@/lib/format";
 import { signalHref } from "@/lib/strategy";
 import type { Num, OrangeSignal, WatchItem } from "@/lib/types";
 
@@ -234,7 +234,7 @@ export function RiskSources({ row: r, open }: { row: Plan; open?: boolean }) {
 
 /** Where the agent used a proxy or skipped a check; qualifiers, so collapsed by default. */
 export function Proxies({ row: r, open }: { row: Plan; open?: boolean }) {
-  const list = r.proxies ?? [];
+  const list = proxyList(r.proxies);
   if (list.length === 0) return null;
   return (
     <details open={open} className="rounded-md border border-line">
@@ -243,8 +243,8 @@ export function Proxies({ row: r, open }: { row: Plan; open?: boolean }) {
       </summary>
       <ul className="flex flex-wrap gap-1.5 px-3 pb-3">
         {list.map((p, k) => (
-          <li key={k} className="rounded bg-chip px-1.5 py-0.5 text-xs text-muted">
-            <span className="font-medium uppercase tracking-wide">proxy</span> {words(p)}
+          <li key={k} className="min-w-0 break-words rounded bg-chip px-1.5 py-0.5 text-xs text-muted">
+            <span className="font-medium uppercase tracking-wide">proxy</span> {p}
           </li>
         ))}
       </ul>
