@@ -146,6 +146,32 @@ function jsonText(v: unknown): string {
   return typeof v === "string" ? v : JSON.stringify(v);
 }
 
+const TREND_LEVELS = [
+  ["close", "Close"],
+  ["ema21", "21 EMA"],
+  ["ema50", "50 EMA"],
+  ["ema200", "200 EMA"],
+] as const;
+
+/**
+ * The gate's Nifty 500 trend from the stored `index_trend` JSON. Runs have written `nifty500` as
+ * free text and as an object of levels; text is shown as is, levels as "Close … · 21 EMA …", and
+ * any other shape gives the table dash. Never throws: the input is agent-written and unchecked.
+ */
+export function trendText(indexTrend: unknown): string {
+  if (typeof indexTrend !== "object" || indexTrend === null) return "—";
+  const trend = (indexTrend as Record<string, unknown>).nifty500;
+  if (typeof trend === "string") return trend.trim() === "" ? "—" : trend;
+  if (typeof trend !== "object" || trend === null || Array.isArray(trend)) return "—";
+  const levels = trend as Record<string, unknown>;
+  const parts = TREND_LEVELS.flatMap(([key, label]) => {
+    const v = levels[key];
+    const shown = typeof v === "number" || typeof v === "string" ? price(v) : "—";
+    return shown === "—" ? [] : [`${label} ${shown}`];
+  });
+  return parts.length > 0 ? parts.join(" · ") : "—";
+}
+
 /** Agent confidence on its 1–5 scale. */
 export function confidence(v: number | null | undefined): string {
   return v === null || v === undefined ? "n/a" : `${v} / 5`;

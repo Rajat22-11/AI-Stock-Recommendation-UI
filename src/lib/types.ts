@@ -337,8 +337,8 @@ export type OrangeGate = {
   /** Market Strength's state: strong, mixed or weak. */
   state: string;
   pct_above_50dma: Num | null;
-  /** jsonb; only `nifty500`, a text trend against the 21/50/200 EMA, is shown. */
-  index_trend: { nifty500?: string | null } | null;
+  /** jsonb written by the agent, so its shape is not guaranteed; read it only through `trendText`. */
+  index_trend: unknown;
   ad_ratio: Num | null;
   advances: number | null;
   declines: number | null;

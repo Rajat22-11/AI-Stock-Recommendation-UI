@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { count, day, plain, plainPct, words } from "@/lib/format";
+import { count, day, plain, plainPct, trendText, words } from "@/lib/format";
 import type { GateRead } from "@/lib/types";
 
 // Market Strength state → colour. The label is always shown, so colour is never the only cue.
@@ -36,7 +36,7 @@ export function MarketGate({ gate: row, processedThrough }: GateRead) {
           </div>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm tabular-nums lg:grid-cols-4">
             <Item label="Above 50-day average">{recorded(plainPct(row.pct_above_50dma))}</Item>
-            <Item label="Nifty 500 vs 21/50/200 EMA">{recorded(row.index_trend?.nifty500 || "—")}</Item>
+            <Item label="Nifty 500 vs 21/50/200 EMA">{recorded(trendText(row.index_trend))}</Item>
             <Item label="Advance / decline">
               {recorded(plain(row.ad_ratio))}
               {row.advances !== null && row.declines !== null && (
