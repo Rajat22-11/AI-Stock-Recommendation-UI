@@ -18,6 +18,10 @@
   --v-wait: #0369a1;
   --v-hold: #6d28d9;
   --v-nogo: #64748b;
+  /* Base chart zones: a zone is a price band, not a profit or loss, so these are their own colours. */
+  --zone-green: #1b8a4b;
+  --zone-blue: #2563c9;
+  --zone-red: #c43d3d;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -38,6 +42,9 @@
     --v-wait: #38bdf8;
     --v-hold: #a78bfa;
     --v-nogo: #94a3b8;
+    --zone-green: #4ade80;
+    --zone-blue: #60a5fa;
+    --zone-red: #f87171;
   }
 }
 
@@ -58,6 +65,9 @@
   --color-v-wait: var(--v-wait);
   --color-v-hold: var(--v-hold);
   --color-v-nogo: var(--v-nogo);
+  --color-zone-green: var(--zone-green);
+  --color-zone-blue: var(--zone-blue);
+  --color-zone-red: var(--zone-red);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }

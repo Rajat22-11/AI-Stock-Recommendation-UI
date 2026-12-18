@@ -26,3 +26,12 @@ export function priceLabel(v: number, step: number): string {
   const decimals = step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
   return v.toLocaleString("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
+
+/** Nudges right-gutter labels apart so close levels don't print on top of each other. */
+export function spreadLabels<T extends { top: number }>(items: T[], gap = 6): T[] {
+  const sorted = [...items].sort((a, b) => a.top - b.top);
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i].top - sorted[i - 1].top < gap) sorted[i] = { ...sorted[i], top: sorted[i - 1].top + gap };
+  }
+  return sorted;
+}

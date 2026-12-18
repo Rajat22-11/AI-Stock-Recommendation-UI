@@ -1,5 +1,5 @@
 import { ChartCursor } from "@/components/ChartCursor";
-import { niceTicks, priceLabel } from "@/lib/chart";
+import { niceTicks, priceLabel, spreadLabels } from "@/lib/chart";
 import { day, price } from "@/lib/format";
 import type { Candle } from "@/lib/weekly";
 
@@ -167,15 +167,6 @@ export function CandleChart({ candles, levels, markers }: { candles: Candle[]; l
       <LevelLegend levels={levels} markers={markers} />
     </figure>
   );
-}
-
-/** Nudges right-gutter labels apart so close levels don't print on top of each other. */
-function spreadLabels<T extends { top: number }>(items: T[], gap = 6): T[] {
-  const sorted = [...items].sort((a, b) => a.top - b.top);
-  for (let i = 1; i < sorted.length; i++) {
-    if (sorted[i].top - sorted[i - 1].top < gap) sorted[i] = { ...sorted[i], top: sorted[i - 1].top + gap };
-  }
-  return sorted;
 }
 
 function LevelLegend({ levels, markers }: { levels: Level[]; markers: Marker[] }) {

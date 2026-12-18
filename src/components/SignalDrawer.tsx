@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { NoBase, PlanGrid, Proxies, Qualifiers, RiskSources, Strength, WhyBlock } from "@/components/Watchlist";
 import { StatusChip, VerdictDot } from "@/components/ui";
 import { day } from "@/lib/format";
@@ -13,10 +14,13 @@ export function SignalDrawer({
   row,
   checklist,
   onWatchlist,
+  baseChart,
 }: {
   row: OrangeSignal | null;
   checklist: ChecklistRow[];
   onWatchlist: boolean;
+  /** The signal's "Base chart" section body, built by the page so a failed read cannot break the panel. */
+  baseChart: ReactNode;
 }) {
   const close = withStrategy("/watchlist", "orange");
   return (
@@ -63,6 +67,13 @@ export function SignalDrawer({
           <RiskSources row={row} open />
           <Proxies row={row} open />
           <WhyBlock row={row} open />
+
+          <section aria-labelledby="signal-base-chart" className="space-y-2">
+            <h3 id="signal-base-chart" className="text-xs font-semibold uppercase tracking-wide text-muted">
+              Base chart
+            </h3>
+            {baseChart}
+          </section>
 
           <section aria-labelledby="signal-checklist">
             <h3

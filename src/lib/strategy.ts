@@ -97,6 +97,7 @@ export const ROUTES: Record<Strategy, { href: string; label: string }[]> = {
     { href: "/", label: "Home" },
     { href: "/watchlist", label: "Watchlist" },
     { href: "/signals", label: "Signals" },
+    { href: "/bases", label: "Bases" },
     { href: "/review", label: "Review" },
     { href: "/runs", label: "Runs" },
   ],

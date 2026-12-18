@@ -23,3 +23,10 @@ operations:
       - "Restart the server after rebuilding, and stop it when finished; on Windows confirm the port is free, as the node child process can outlive its shell"
       - "Keep throwaway test scripts outside the project"
       - "Mark a task done only after its verification has passed"
+  archive:
+    guidance:
+      - "After archiving, clean up test leftovers: delete .playwright-cli/ and .playwright-mcp/ (screenshots and snapshots; they are git-ignored but should not pile up)"
+      - "Close any Playwright browser (playwright-cli close-all) and stop the dev or start server; on Windows confirm the port (3000, 3100) is free, as the node child process can outlive its shell"
+      - "Confirm tests/baseline/ is unchanged (git status); if a snapshot recapture touched it, restore it with git checkout -- tests/baseline"
+      - "Confirm test-only env vars (for example ORANGE_CHART_FIXTURE_DIR) are not set in render.yaml or any committed env file"
+      - "Run git status and report what is uncommitted; do not commit, branch or push unless the user asks, and branch off main first if they do"
